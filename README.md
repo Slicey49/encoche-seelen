@@ -1,7 +1,8 @@
 # Encoche
 
 Une encoche animée en haut de l'écran pour Windows 11, sous forme de widget [Seelen UI](https://github.com/eythaann/Seelen-UI).
-*[English below](#english)*
+
+**An animated, Dynamic Island-style notch for Windows 11:** notifications, music, volume, Pomodoro, Home Assistant and Bambu Lab prints. [Read this in English](#english)
 
 ![Aperçu d'Encoche](docs/apercu.png)
 
@@ -80,6 +81,6 @@ An animated notch at the top of your Windows 11 screen, built as a [Seelen UI](h
 
 **Privacy:** only local network addresses are contacted, and your Discord account is never accessed. The token is encrypted on disk, which does not protect against malware already running in your session. Password detection is a heuristic and can miss simple passwords.
 
-**Known limits:** primary monitor only, no Discord call participants or hang-up button, and clipboard clearing covers Seelen UI's history, not Windows' own. Tested on a single PC so far; printer tracking, buttons and replies were mostly tested in simulation. Feedback is welcome in [Issues](../../issues).
+**Known limits:** primary monitor only, no Discord call participants or hang-up button, and clipboard clearing covers Seelen UI's history, not Windows' own. Tested on a single PC so far; printer tracking, buttons and replies were mostly tested in simulation. Feedback is welcome in [Issues](../../issues), and a star helps others find the project.
 
 **License:** [AGPL-3.0-only](LICENSE). Independent project, not affiliated with Seelen, Discord, Bambu Lab or Home Assistant.
