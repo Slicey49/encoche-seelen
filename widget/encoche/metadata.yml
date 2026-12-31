@@ -1,0 +1,73 @@
+id: "@slicey49/encoche"
+metadata:
+  displayName: { en: Encoche, fr: Encoche }
+  description:
+    en: A notch at the top of the screen for Windows notifications, music, volume, Pomodoro, tasks, clipboard, files, Home Assistant and 3D printing. Never reaches the Internet.
+    fr: Une encoche en haut de l'écran pour les notifications Windows, la musique, le volume, le Pomodoro, les tâches, le presse-papiers, les fichiers, Home Assistant et l'impression 3D. Ne contacte jamais Internet.
+  tags: [notch, notifications, media, pomodoro, clipboard, home-assistant, 3d-printing]
+  appTargetVersion: [2, 9, 0]
+icon: TbCapsuleHorizontal
+preset: Overlay
+instances: Single
+html: !include index.html
+js: !include index.js
+css: !include index.css
+settings:
+  - group:
+      label: { en: "Notifications", fr: "Notifications" }
+      items:
+        - { type: switch, key: showNotifs, label: { en: "Show Windows notifications", fr: "Afficher les notifications Windows" }, defaultValue: true }
+        - { type: switch, key: showPreview, label: { en: "Show message preview", fr: "Afficher l'aperçu du message" }, defaultValue: true }
+        - { type: number, key: notifTime, label: { en: "Display time (seconds)", fr: "Durée d'affichage (secondes)" }, defaultValue: 6, min: 2, max: 20 }
+        - { type: switch, key: showReply, label: { en: "Reply when the app allows it", fr: "Répondre quand l'application le permet" }, defaultValue: true }
+        - { type: switch, key: showCalls, label: { en: "Show when Discord uses the microphone", fr: "Indiquer quand Discord utilise le micro" }, defaultValue: true }
+  - group:
+      label: { en: "Music and volume", fr: "Musique et volume" }
+      items:
+        - { type: switch, key: showMedia, label: { en: "Show music in the notch", fr: "Afficher la musique dans l'encoche" }, defaultValue: true }
+        - { type: switch, key: showTrack, label: { en: "Announce track changes", fr: "Annoncer les changements de morceau" }, defaultValue: true }
+        - { type: switch, key: showVolume, label: { en: "Show volume changes", fr: "Afficher les changements de volume" }, defaultValue: true }
+  - group:
+      label: { en: "Pomodoro", fr: "Pomodoro" }
+      items:
+        - { type: number, key: pomoWork, label: { en: "Session (minutes)", fr: "Session (minutes)" }, defaultValue: 25, min: 1, max: 180 }
+        - { type: number, key: pomoBreak, label: { en: "Break (minutes)", fr: "Pause (minutes)" }, defaultValue: 5, min: 1, max: 60 }
+        - { type: switch, key: pomoSound, label: { en: "Soft sound at the end", fr: "Son discret à la fin" }, defaultValue: true }
+  - group:
+      label: { en: "Tabs", fr: "Onglets" }
+      items:
+        - { type: switch, key: tabTasks, label: { en: "Tasks", fr: "Tâches" }, defaultValue: true }
+        - { type: switch, key: tabClip, label: { en: "Clipboard", fr: "Presse-papiers" }, defaultValue: true }
+        - { type: switch, key: tabFiles, label: { en: "File shelf", fr: "Étagère de fichiers" }, defaultValue: true }
+        - { type: switch, key: tabHome, label: { en: "Home (once an address is set)", fr: "Maison (dès qu'une adresse est renseignée)" }, defaultValue: true }
+  - group:
+      label: { en: "Clipboard", fr: "Presse-papiers" }
+      items:
+        - { type: switch, key: clipMask, label: { en: "Hide what looks like a password", fr: "Masquer ce qui ressemble à un mot de passe" }, defaultValue: true }
+        - { type: number, key: clipTtl, label: { en: "Delete unpinned items after (minutes, 0 = never)", fr: "Effacer les éléments non épinglés après (minutes, 0 = jamais)" }, defaultValue: 0, min: 0, max: 10080 }
+  - group:
+      label: { en: "Home and servers (local network only)", fr: "Maison et serveurs (réseau local uniquement)" }
+      items:
+        - { type: text, key: haUrl, label: { en: "Home Assistant address, e.g. http://homeassistant.local:8123", fr: "Adresse de Home Assistant, ex. http://homeassistant.local:8123" }, defaultValue: "" }
+        - { type: switch, key: showPrint, label: { en: "Follow the 3D printer (Bambu Lab)", fr: "Suivre l'imprimante 3D (Bambu Lab)" }, defaultValue: true }
+        - { type: switch, key: showServer, label: { en: "Watch servers", fr: "Surveiller des serveurs" }, defaultValue: true }
+        - { type: text, key: server1Name, label: { en: "Server 1 name", fr: "Nom du serveur 1" }, defaultValue: "" }
+        - { type: text, key: server1Url, label: { en: "Server 1 address", fr: "Adresse du serveur 1" }, defaultValue: "" }
+        - { type: text, key: server2Name, label: { en: "Server 2 name", fr: "Nom du serveur 2" }, defaultValue: "" }
+        - { type: text, key: server2Url, label: { en: "Server 2 address", fr: "Adresse du serveur 2" }, defaultValue: "" }
+  - group:
+      label: { en: "Appearance", fr: "Apparence" }
+      items:
+        - type: select
+          key: style
+          label: { en: "Shape", fr: "Forme" }
+          subtype: Inline
+          defaultValue: notch
+          options:
+            - { value: notch, label: { en: "Notch", fr: "Encoche" } }
+            - { value: pill, label: { en: "Pill", fr: "Pilule" } }
+        - { type: range, key: opacity, label: { en: "Background opacity (%)", fr: "Opacité du fond (%)" }, defaultValue: 78, min: 30, max: 100, step: 2 }
+        - { type: number, key: margin, label: { en: "Gap from the top, pill shape (px)", fr: "Distance au bord haut, forme pilule (px)" }, defaultValue: 6, min: 0, max: 40 }
+        - { type: color, key: accent, label: { en: "Accent color", fr: "Couleur d'accent" }, defaultValue: "#0a84ff" }
+        - { type: switch, key: smartHide, label: { en: "Shrink to a line above windows", fr: "Réduire à un trait au-dessus des fenêtres" }, defaultValue: true }
+        - { type: switch, key: hideFullscreen, label: { en: "Hide in full screen and games", fr: "Masquer en plein écran et en jeu" }, defaultValue: true }

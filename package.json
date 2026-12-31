@@ -1,0 +1,10 @@
+{
+  "name": "encoche-seelen",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": { "build": "node build.mjs", "test": "node test/unit.test.mjs && node build.mjs && node test/ui.test.mjs" },
+  "dependencies": { "@seelen-ui/lib": "2.9.0" },
+  "devDependencies": { "esbuild": "^0.25.0", "playwright-core": "^1.50.0" }
+}

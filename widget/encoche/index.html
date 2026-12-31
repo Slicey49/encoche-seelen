@@ -1,0 +1,48 @@
+<div id="stage">
+  <div id="island" data-mode="idle">
+    <span class="pline" hidden></span><span class="alert" hidden title="Un serveur ne répond plus"></span>
+    <section class="view v-compact">
+      <div class="slot left"><img class="c-art" alt="" hidden><span class="c-icon"></span></div>
+      <div class="c-label"></div>
+      <div class="slot right"><span class="c-right"></span><span class="eq" hidden><i></i><i></i><i></i><i></i></span></div>
+    </section>
+    <section class="view v-volume">
+      <button class="ib b-mute" title="Couper le son"></button>
+      <div class="bar"><b></b></div><span class="num"></span>
+    </section>
+    <section class="view v-notif" role="button">
+      <div class="n-pic"><img class="n-app" alt=""><img class="n-avatar" alt="" hidden></div>
+      <div class="n-text"><div class="n-title"></div><div class="n-body"></div></div><div class="n-meta"></div>
+      <button class="ib n-close" title="Fermer"></button>
+      <form class="n-form"><input class="n-in" maxlength="1000" autocomplete="off"><button class="ib n-send" title="Envoyer"></button></form>
+    </section>
+    <section class="view v-panel">
+      <nav class="tabs"></nav>
+      <div class="tab" data-tab="call">
+        <div class="call-head"><span class="c-dot"></span><b>Discord</b><span class="s">utilise le micro</span><span class="d"></span></div>
+        <div class="row"><button class="pill b-mic"></button><button class="pill b-deaf"></button><button class="pill b-odisc">Ouvrir Discord</button></div>
+      </div>
+      <div class="tab" data-tab="music">
+        <div class="p-media"><img class="p-art" alt=""><div class="p-noart"></div>
+          <div class="p-info"><div class="p-title"></div><div class="p-author"></div></div>
+          <div class="p-ctl"><button class="ib b-prev" title="Précédent"></button><button class="ib big b-play" title="Lecture / pause"></button><button class="ib b-next" title="Suivant"></button></div></div>
+        <div class="p-time"><span class="a"></span><div class="bar thin seek"><b></b></div><span class="z"></span></div>
+      </div>
+      <div class="tab list" data-tab="volume"></div>
+      <div class="tab" data-tab="timer">
+        <div class="p-pomo"><div><span class="k"></span><span class="t"></span></div><span class="sp"></span>
+          <button class="ib big b-pstart" title="Démarrer / pause"></button><button class="ib b-pskip" title="Phase suivante"></button><button class="ib b-preset" title="Réinitialiser"></button></div>
+        <div class="bar thin prog"><b></b></div>
+      </div>
+      <div class="tab" data-tab="tasks"><div class="list t-list"></div><form class="t-form"><input class="t-new" maxlength="140" placeholder="Ajouter une tâche" autocomplete="off" spellcheck="false"></form></div>
+      <div class="tab list" data-tab="clip"></div>
+      <div class="tab" data-tab="files"><div class="f-list"></div><div class="empty f-empty">Glisse un fichier ici pour le garder sous la main</div></div>
+      <div class="tab" data-tab="home">
+        <div class="h-setup"><div class="h-msg"></div><form class="h-form"><input class="fld h-token" type="password" placeholder="Jeton d'accès longue durée" autocomplete="off"><button class="pill">Connecter</button></form></div>
+        <div class="h-print"><div class="h-row"><span class="h-task"></span><span class="h-pct"></span></div><div class="bar thin h-bar"><b></b></div><div class="h-row s"><span class="h-state"></span><span class="h-left"></span></div></div>
+        <div class="h-btns"></div><div class="h-srv"></div>
+      </div>
+      <footer><span class="p-clock"></span><span class="p-date"></span><span class="p-flag"></span><button class="link b-clear"></button></footer>
+    </section>
+  </div>
+</div>
