@@ -25,7 +25,7 @@ Elle se réduit à un trait au-dessus des fenêtres, disparaît en plein écran 
 
 Il faut Windows et Seelen UI 2.9.0 ou plus récent.
 
-1. Télécharge `encoche.zip` dans les [Releases](../../releases/latest) et décompresse-le.
+1. Télécharge [encoche.zip](https://github.com/Slicey49/encoche-seelen/raw/main/encoche.zip) et décompresse-le.
 2. Copie le dossier `encoche` dans `%APPDATA%\com.seelen.seelen-ui\widgets\`.
 3. Dans les paramètres de Seelen UI, ouvre **Encoche** et active le widget. S'il n'apparaît pas, redémarre Seelen UI.
 
@@ -72,7 +72,7 @@ An animated notch at the top of your Windows 11 screen, built as a [Seelen UI](h
 **Features:** live Windows notifications (open, and reply when the app allows it), music, per-app volume, Pomodoro, tasks, drag-and-drop file shelf, clipboard with password hiding, Discord microphone status, Home Assistant buttons, Bambu Lab print progress through Home Assistant, and server monitoring. It shrinks above windows, hides in full screen and respects Do not disturb.
 
 **Install** (Windows, Seelen UI 2.9.0 or later):
-1. Download `encoche.zip` from [Releases](../../releases/latest) and unzip it.
+1. Download [encoche.zip](https://github.com/Slicey49/encoche-seelen/raw/main/encoche.zip) and unzip it.
 2. Copy the `encoche` folder to `%APPDATA%\com.seelen.seelen-ui\widgets\`.
 3. Open **Encoche** in Seelen UI's settings and enable it. Restart Seelen UI if it isn't listed.
 
