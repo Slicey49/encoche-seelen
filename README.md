@@ -4,9 +4,9 @@ Une encoche animée en haut de l'écran pour Windows 11, sous forme de widget [S
 
 **An animated, Dynamic Island-style notch for Windows 11:** notifications, music, volume, Pomodoro, Home Assistant and Bambu Lab prints. [Read this in English](#english)
 
-![Aperçu d'Encoche](docs/apercu.png)
+![Encoche en action / Encoche in action](docs/demo.gif)
 
-*Captures réalisées en simulation, avec des données inventées.*
+*Le vrai widget, filmé en simulation avec des données inventées. / The real widget, recorded in a simulation with made-up data.*
 
 **Nouveau dans la 1.1 / New in 1.1**
 
@@ -15,6 +15,8 @@ Une encoche animée en haut de l'écran pour Windows 11, sous forme de widget [S
 | ![Imprimante 3D / 3D printer](docs/v1.1/printer.jpg) | ![Applis et dossiers / Apps and folders](docs/v1.1/app-folders.jpg) |
 
 ## Ce qu'elle fait
+
+![Aperçu d'Encoche](docs/apercu.png)
 
 - **Notifications Windows** en direct (Discord compris), avec aperçu, ouverture au clic et réponse quand l'application le permet
 - **Musique** : pochette, commandes et teinte assortie
