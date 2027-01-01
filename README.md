@@ -8,6 +8,12 @@ Une encoche animée en haut de l'écran pour Windows 11, sous forme de widget [S
 
 *Captures réalisées en simulation, avec des données inventées.*
 
+**Nouveau dans la 1.1 / New in 1.1**
+
+| | |
+|---|---|
+| ![Imprimante 3D / 3D printer](docs/v1.1/printer.jpg) | ![Applis et dossiers / Apps and folders](docs/v1.1/app-folders.jpg) |
+
 ## Ce qu'elle fait
 
 - **Notifications Windows** en direct (Discord compris), avec aperçu, ouverture au clic et réponse quand l'application le permet
