@@ -12,6 +12,11 @@ instances: Single
 html: !include index.html
 js: !include index.js
 css: !include index.css
+shortcuts:
+  - id: encoche-toggle
+    command: [widget, trigger, "@slicey49/encoche"]
+    label: { en: "Open or close the notch", fr: "Ouvrir ou fermer l'encoche" }
+    defaultKeys: [Win, Alt, E]
 settings:
   - group:
       label: { en: "Notifications", fr: "Notifications" }
@@ -21,12 +26,14 @@ settings:
         - { type: number, key: notifTime, label: { en: "Display time (seconds)", fr: "Durée d'affichage (secondes)" }, defaultValue: 6, min: 2, max: 20 }
         - { type: switch, key: showReply, label: { en: "Reply when the app allows it", fr: "Répondre quand l'application le permet" }, defaultValue: true }
         - { type: switch, key: showCalls, label: { en: "Show when Discord uses the microphone", fr: "Indiquer quand Discord utilise le micro" }, defaultValue: true }
+        - { type: switch, key: showMissed, label: { en: "Sum up what was missed in full screen", fr: "Résumer ce qui a été manqué en plein écran" }, defaultValue: true }
   - group:
       label: { en: "Music and volume", fr: "Musique et volume" }
       items:
         - { type: switch, key: showMedia, label: { en: "Show music in the notch", fr: "Afficher la musique dans l'encoche" }, defaultValue: true }
         - { type: switch, key: showTrack, label: { en: "Announce track changes", fr: "Annoncer les changements de morceau" }, defaultValue: true }
         - { type: switch, key: showVolume, label: { en: "Show volume changes", fr: "Afficher les changements de volume" }, defaultValue: true }
+        - { type: switch, key: wheelVolume, label: { en: "Mouse wheel on the notch sets the volume", fr: "Régler le volume avec la molette sur l'encoche" }, defaultValue: true }
   - group:
       label: { en: "Pomodoro", fr: "Pomodoro" }
       items:
@@ -36,6 +43,7 @@ settings:
   - group:
       label: { en: "Tabs", fr: "Onglets" }
       items:
+        - { type: switch, key: tabApps, label: { en: "Apps and folders", fr: "Applis et dossiers" }, defaultValue: true }
         - { type: switch, key: tabTasks, label: { en: "Tasks", fr: "Tâches" }, defaultValue: true }
         - { type: switch, key: tabClip, label: { en: "Clipboard", fr: "Presse-papiers" }, defaultValue: true }
         - { type: switch, key: tabFiles, label: { en: "File shelf", fr: "Étagère de fichiers" }, defaultValue: true }

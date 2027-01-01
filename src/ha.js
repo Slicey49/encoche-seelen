@@ -14,7 +14,7 @@ export class HA {
     this.stop(); const u = localUrl(url), gen = this.gen;
     if (!u) return this.set("adresse");
     if (!token) { this.set("jeton"); return this.probe(u, gen); }
-    this.set("connexion");
+    this.set("connexion"); this.origin = u.origin;
     const ws = (this.ws = new WebSocket(`${u.protocol === "https:" ? "wss" : "ws"}://${u.host}/api/websocket`));
     this.id = 0; this.wait = new Map(); let bad = false, alive = Date.now();
     const again = () => { if (gen !== this.gen) return; clearInterval(this.ping); this.wait.forEach((w) => w.no(new Error("déconnecté"))); this.wait.clear(); if (bad) return this.set("refus"); this.set("hors ligne"); this.timer = setTimeout(() => gen === this.gen && this.start(url, token), Math.min(60000, 3000 * 2 ** this.retry++)); };
@@ -45,16 +45,27 @@ export class HA {
   call(msg) { return new Promise((yes, no) => { if (this.ws?.readyState !== 1) return no(new Error("déconnecté")); const id = ++this.id; this.wait.set(id, { yes, no }); this.ws.send(JSON.stringify({ id, ...msg })); if (msg.type === "subscribe_entities") this.sub = id; }); }
   /** Ne suit que les entités utiles, pas toute la maison. */
   async follow(ids = this.want?.() || []) { if (this.status !== "ok") return; const old = this.sub; if (old) this.call({ type: "unsubscribe_events", subscription: old }).catch(() => {}); this.sub = 0; if (ids.length) await this.call({ type: "subscribe_entities", entity_ids: ids }).catch((e) => console.warn("abonnement", e)); }
-  /** Retrouve les capteurs Bambu Lab quel que soit le nom choisi dans Home Assistant. */
+  /** Retrouve l'imprimante Bambu Lab quel que soit le nom choisi dans Home Assistant. Les commandes ne sont
+   *  proposées que si le numéro de série prouve qu'elles appartiennent bien à l'imprimante affichée. */
   printer() {
-    const KEYS = { status: ["print_status"], progress: ["print_progress"], left: ["remaining_time"], task: ["subtask_name", "task_name"] }, out = {};
-    const reg = this.registry.filter((e) => e.platform === "bambu_lab" && !e.disabled_by);
+    if (this.cached?.of === this.registry) return this.cached.out;
+    const KEYS = { progress: ["print_progress"], status: ["print_status"], left: ["remaining_time"], task: ["subtask_name", "task_name"] }, out = {}, uid = (e) => String(e.unique_id || "");
+    const reg = this.registry.filter((e) => e.platform === "bambu_lab" && !e.disabled_by); let serial = null;
     for (const [k, names] of Object.entries(KEYS)) for (const n of names) {
-      out[k] ||= reg.find((e) => e.translation_key === n || String(e.unique_id || "").endsWith(`_${n}`))?.entity_id;
+      out[k] ||= reg.find((e) => (!serial || uid(e).startsWith(`${serial}_`)) && (e.translation_key === n || uid(e).endsWith(`_${n}`)))?.entity_id;
       out[k] ||= Object.keys(this.states).find((id) => id.startsWith("sensor.") && id.endsWith(`_${n}`) && /p1s|bambu|x1|a1|p1p|print/i.test(id));
+      if (k === "progress") serial = (reg.map(uid).find((u, i) => reg[i].entity_id === out.progress) || "").match(/^(.+)_print_progress$/)?.[1] || null;
     }
-    return out.progress && out.status ? out : null;
+    if (!out.progress || !out.status) return null;
+    const own = (n, dom) => serial && reg.find((e) => uid(e) === `${serial}_${n}` && e.entity_id.startsWith(`${dom}.`))?.entity_id;
+    Object.assign(out, { nozzle: own("nozzle_temp", "sensor"), nozzleTo: own("target_nozzle_temp", "sensor"), bed: own("bed_temp", "sensor"), bedTo: own("target_bed_temp", "sensor"), layer: own("current_layer", "sensor"), layers: own("total_layers", "sensor"),
+      pause: own("pause", "button"), resume: own("resume", "button"), stop: own("stop", "button"), cover: own("cover_image", "image"), cam: own("camera", "camera") || own("p1p_camera", "image") || own("p1p_camera", "camera") });
+    out.trays = serial ? reg.filter((e) => uid(e).includes(`_${serial}_AMS_`) && /_tray_\d+$/.test(uid(e))).sort((a, b) => uid(a).localeCompare(uid(b), "en", { numeric: true })).slice(0, 8).map((e) => e.entity_id) : [];
+    this.cached = { of: this.registry, out }; return out;
   }
+  /** Adresse locale de l'image d'une caméra ou d'un aperçu, avec le laissez-passer temporaire fourni par Home Assistant. */
+  image(id) { const v = this.states[id], p = v?.a.entity_picture; return v && v.s !== "unavailable" && this.origin && /^\/api\/(camera|image)_proxy\//.test(p || "") ? this.origin + p : null; }
+  push(id) { return this.call({ type: "call_service", domain: "button", service: "press", target: { entity_id: id } }); }
   controls() {
     const hid = new Set(this.registry.filter((e) => e.hidden_by || e.disabled_by || e.entity_category).map((e) => e.entity_id)), rank = ["scene", "light", "script", "switch", "input_boolean", "fan"];
     return Object.entries(this.states).filter(([id]) => rank.includes(id.split(".")[0]) && !hid.has(id)).map(([id, v]) => ({ id, name: v.a.friendly_name || id, dom: id.split(".")[0] })).sort((a, b) => rank.indexOf(a.dom) - rank.indexOf(b.dom) || a.name.localeCompare(b.name, "fr"));

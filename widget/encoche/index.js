@@ -917,8 +917,8 @@ var ThemeList = class extends List {
       theme.applyToDocument(variables[theme.id]);
   }
 }, Theme = class {
-  constructor(plain) {
-    Object.assign(this, plain);
+  constructor(plain2) {
+    Object.assign(this, plain2);
   }
   forEachVariableDefinition(cb) {
     iterateVariableDefinitions(this.settings, cb);
@@ -4875,7 +4875,7 @@ var HA = class {
     if (!u) return this.set("adresse");
     if (!token)
       return this.set("jeton"), this.probe(u, gen);
-    this.set("connexion");
+    this.set("connexion"), this.origin = u.origin;
     let ws = this.ws = new WebSocket(`${u.protocol === "https:" ? "wss" : "ws"}://${u.host}/api/websocket`);
     this.id = 0, this.wait = /* @__PURE__ */ new Map();
     let bad = !1, alive = Date.now(), again = () => {
@@ -4949,12 +4949,36 @@ var HA = class {
     old && this.call({ type: "unsubscribe_events", subscription: old }).catch(() => {
     }), this.sub = 0, ids.length && await this.call({ type: "subscribe_entities", entity_ids: ids }).catch((e) => console.warn("abonnement", e));
   }
-  /** Retrouve les capteurs Bambu Lab quel que soit le nom choisi dans Home Assistant. */
+  /** Retrouve l'imprimante Bambu Lab quel que soit le nom choisi dans Home Assistant. Les commandes ne sont
+   *  proposées que si le numéro de série prouve qu'elles appartiennent bien à l'imprimante affichée. */
   printer() {
-    let KEYS2 = { status: ["print_status"], progress: ["print_progress"], left: ["remaining_time"], task: ["subtask_name", "task_name"] }, out = {}, reg = this.registry.filter((e) => e.platform === "bambu_lab" && !e.disabled_by);
+    if (this.cached?.of === this.registry) return this.cached.out;
+    let KEYS2 = { progress: ["print_progress"], status: ["print_status"], left: ["remaining_time"], task: ["subtask_name", "task_name"] }, out = {}, uid = (e) => String(e.unique_id || ""), reg = this.registry.filter((e) => e.platform === "bambu_lab" && !e.disabled_by), serial = null;
     for (let [k, names] of Object.entries(KEYS2)) for (let n of names)
-      out[k] ||= reg.find((e) => e.translation_key === n || String(e.unique_id || "").endsWith(`_${n}`))?.entity_id, out[k] ||= Object.keys(this.states).find((id) => id.startsWith("sensor.") && id.endsWith(`_${n}`) && /p1s|bambu|x1|a1|p1p|print/i.test(id));
-    return out.progress && out.status ? out : null;
+      out[k] ||= reg.find((e) => (!serial || uid(e).startsWith(`${serial}_`)) && (e.translation_key === n || uid(e).endsWith(`_${n}`)))?.entity_id, out[k] ||= Object.keys(this.states).find((id) => id.startsWith("sensor.") && id.endsWith(`_${n}`) && /p1s|bambu|x1|a1|p1p|print/i.test(id)), k === "progress" && (serial = (reg.map(uid).find((u, i) => reg[i].entity_id === out.progress) || "").match(/^(.+)_print_progress$/)?.[1] || null);
+    if (!out.progress || !out.status) return null;
+    let own = (n, dom) => serial && reg.find((e) => uid(e) === `${serial}_${n}` && e.entity_id.startsWith(`${dom}.`))?.entity_id;
+    return Object.assign(out, {
+      nozzle: own("nozzle_temp", "sensor"),
+      nozzleTo: own("target_nozzle_temp", "sensor"),
+      bed: own("bed_temp", "sensor"),
+      bedTo: own("target_bed_temp", "sensor"),
+      layer: own("current_layer", "sensor"),
+      layers: own("total_layers", "sensor"),
+      pause: own("pause", "button"),
+      resume: own("resume", "button"),
+      stop: own("stop", "button"),
+      cover: own("cover_image", "image"),
+      cam: own("camera", "camera") || own("p1p_camera", "image") || own("p1p_camera", "camera")
+    }), out.trays = serial ? reg.filter((e) => uid(e).includes(`_${serial}_AMS_`) && /_tray_\d+$/.test(uid(e))).sort((a, b) => uid(a).localeCompare(uid(b), "en", { numeric: !0 })).slice(0, 8).map((e) => e.entity_id) : [], this.cached = { of: this.registry, out }, out;
+  }
+  /** Adresse locale de l'image d'une caméra ou d'un aperçu, avec le laissez-passer temporaire fourni par Home Assistant. */
+  image(id) {
+    let v = this.states[id], p = v?.a.entity_picture;
+    return v && v.s !== "unavailable" && this.origin && /^\/api\/(camera|image)_proxy\//.test(p || "") ? this.origin + p : null;
+  }
+  push(id) {
+    return this.call({ type: "call_service", domain: "button", service: "press", target: { entity_id: id } });
   }
   controls() {
     let hid = new Set(this.registry.filter((e) => e.hidden_by || e.disabled_by || e.entity_category).map((e) => e.entity_id)), rank = ["scene", "light", "script", "switch", "input_boolean", "fan"];
@@ -4981,6 +5005,113 @@ async function seal(t) {
 }
 async function unseal(o) {
   return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: un64(o.iv) }, await vault(), un64(o.d)));
+}
+
+// src/apps.js
+var keyOf = (a) => (a.umid || a.path || "").toLowerCase(), without = (list, key) => list.flatMap((x) => {
+  if (!x.items) return keyOf(x) === key ? [] : [x];
+  let items = x.items.filter((a) => keyOf(a) !== key);
+  return items.length === x.items.length ? [x] : items.length > 1 ? [{ ...x, items }] : items;
+});
+function drop(list, from, to, where, name) {
+  if (from === to || !list[from] || !list[to]) return list;
+  let a = list[from], b = list[to];
+  if (where === "in" && !a.items) {
+    let box = b.items ? { ...b, items: [...b.items, a] } : { name, items: [b, a] };
+    return list.map((x) => x === b ? box : x).filter((x) => x !== a);
+  }
+  let rest = list.filter((x) => x !== a);
+  return rest.splice(rest.indexOf(b) + (where === "before" ? 0 : 1), 0, a), rest;
+}
+var catalog = (items) => {
+  let seen = /* @__PURE__ */ new Set();
+  return items.map((i) => ({ name: i.display_name || i.displayName || "", path: i.path, umid: i.umid || null })).filter((a) => a.name && !/uninstall|désinstall|readme|lisez-moi/i.test(a.name) && !seen.has(keyOf(a)) && seen.add(keyOf(a))).sort((a, b) => a.name.localeCompare(b.name, "fr", { sensitivity: "base" }));
+}, plain = (s) => s.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase();
+function appsTab({ root, store: store2, S: S2, mk: mk2, ibtn: ibtn2, setIcon: setIcon2, redraw: redraw2, T: T2, icon, launch, save: save2, render: render2, load }) {
+  let $2 = (s) => root.querySelector(s), grid = $2(".a-grid"), list = $2(".a-list"), name = $2(".a-name"), query = $2(".a-q"), back = $2(".a-back"), all = null, folder = null, moved = !1, top = () => store2().apps, here = () => folder === null ? top() : top()[folder]?.items || [], set = (l) => {
+    store2().apps = l, save2(), render2();
+  }, setHere = (l) => set(folder === null ? l : top().map((x, i) => i === folder ? { ...x, items: l } : x)), close = () => {
+    folder = null;
+  };
+  setIcon2(back, "back"), back.addEventListener("click", () => {
+    close(), render2();
+  }), name.addEventListener("input", () => {
+    let f = top()[folder];
+    f && (f.name = name.value.trim() || T2("Dossier"), save2());
+  }), query.addEventListener("input", () => render2());
+  function remove(a) {
+    if (a.items) return set(top().flatMap((x) => x === a ? x.items : [x]));
+    let n = folder === null ? 0 : here().length;
+    folder !== null && n <= 2 && close(), set(without(top(), keyOf(a)));
+  }
+  let pic = (a) => {
+    let src = icon(a), letter = () => mk2("b", "ini", (a.name[0] || "?").toUpperCase());
+    if (!src) return letter();
+    let im = mk2("img");
+    return im.draggable = !1, im.onerror = () => im.replaceWith(letter()), im.src = src, im;
+  };
+  function tile(a, i) {
+    let w = mk2("div", `ap ${a.items ? "dir" : ""}`), face = mk2("span", "a-i");
+    return w.title = a.name, w.dataset.n = i, face.append(...a.items ? a.items.slice(0, 4).map(pic) : [pic(a)]), w.append(face, mk2("span", "x", a.name), ibtn2("close", a.items ? T2("Défaire le dossier") : T2("Retirer"), () => remove(a))), w.addEventListener("click", () => {
+      moved || (a.items ? (folder = i, name.value = a.name, render2()) : launch(a));
+    }), w.addEventListener("pointerdown", (e) => {
+      e.button === 0 && !e.target.closest(".ib") && grab(e, w, i);
+    }), w;
+  }
+  function grab(e, w, i) {
+    let x0 = e.clientX, y0 = e.clientY, ghost = null, goal = null;
+    moved = !1;
+    let clear = () => grid.querySelectorAll(".into,.before,.after").forEach((n) => n.classList.remove("into", "before", "after")) || back.classList.remove("into"), move = (v) => {
+      if (!ghost) {
+        if (Math.hypot(v.clientX - x0, v.clientY - y0) < 6) return;
+        moved = S2.grab = !0, w.setPointerCapture(e.pointerId), ghost = w.querySelector(".a-i").cloneNode(!0), ghost.classList.add("ghost"), document.body.append(ghost), w.classList.add("held"), w.removeAttribute("title");
+      }
+      ghost.style.left = `${v.clientX}px`, ghost.style.top = `${v.clientY}px`, clear(), goal = null;
+      let under = document.elementFromPoint(v.clientX, v.clientY), t = under?.closest?.(".ap");
+      if (folder !== null && under?.closest?.(".a-head"))
+        goal = { out: !0 }, back.classList.add("into");
+      else if (t && t !== w) {
+        let r = t.getBoundingClientRect(), k = (v.clientX - r.left) / r.width, item = here()[i], where = folder === null && !item?.items && k > 0.25 && k < 0.75 ? "in" : k < 0.5 ? "before" : "after";
+        goal = { to: Number(t.dataset.n), where }, t.classList.add(where === "in" ? "into" : where);
+      }
+    }, end = (ok) => () => {
+      if (w.removeEventListener("pointermove", move), w.removeEventListener("pointerup", up), w.removeEventListener("pointercancel", no), clear(), ghost?.remove(), w.classList.remove("held"), w.title = here()[i]?.name || "", S2.grab = !1, setTimeout(() => {
+        moved = !1;
+      }, 0), !(!ok || !goal))
+        if (goal.out) {
+          let a = here()[i];
+          here().length <= 2 && close(), set([...without(top(), keyOf(a)), a]);
+        } else setHere(drop(here(), i, goal.to, goal.where, T2("Dossier")));
+    }, up = end(!0), no = end(!1);
+    w.addEventListener("pointermove", move), w.addEventListener("pointerup", up), w.addEventListener("pointercancel", no);
+  }
+  return {
+    reset: () => {
+      S2.add = !1, query.value = "", close();
+    },
+    async pick() {
+      S2.add = !S2.add, query.value = "", render2(), S2.add && (all = catalog(await load()), render2());
+    },
+    /** Affiche l'onglet et rend sa hauteur. */
+    draw() {
+      if (folder !== null && !top()[folder]?.items && close(), $2(".a-head").hidden = S2.add || folder === null, query.hidden = list.hidden = !S2.add, grid.hidden = S2.add, S2.add) {
+        let q = plain(query.value.trim()), mine = new Set(top().flatMap((x) => x.items || [x]).map(keyOf)), found = (all || []).filter((a) => plain(a.name).includes(q)).slice(0, 60);
+        return redraw2(list, `${all ? "" : "…"}${found.map((a) => keyOf(a) + mine.has(keyOf(a)) + !!icon(a)).join("|")}`, () => found.length ? found.map((a) => {
+          let on2 = mine.has(keyOf(a)), w = mk2("div", `it ${on2 ? "sel" : ""}`), k = mk2("span", "ck");
+          on2 && setIcon2(k, "check");
+          let im = pic(a);
+          return im.classList.add("sm"), w.append(k, im, mk2("span", "x", a.name)), w.addEventListener("click", () => {
+            if (on2) {
+              let f = top()[folder];
+              f && f.items.length <= 2 && f.items.some((x) => keyOf(x) === keyOf(a)) && close(), set(without(top(), keyOf(a)));
+            } else setHere([...here(), a]);
+          }), w;
+        }) : [mk2("div", "empty", T2(all ? "Aucune application trouvée" : "Lecture du menu Démarrer…"))]), 200;
+      }
+      let l = here();
+      return redraw2(grid, `${folder}#${l.map((a) => a.name + (a.items ? a.items.map((x) => keyOf(x) + !!icon(x)) : keyOf(a) + !!icon(a))).join("|")}`, () => l.length ? l.map(tile) : [mk2("div", "empty", T2("Ajoute tes applis avec le lien en bas à droite, puis pose l'une sur l'autre pour créer un dossier"))]), (folder === null ? 0 : 38) + Math.min(folder === null ? 3 : 2, Math.max(1, Math.ceil(l.length / 6))) * 76;
+    }
+  };
 }
 
 // src/secret.js
@@ -5040,8 +5171,6 @@ var EN = {
   "À vérifier sur l'imprimante": "Check the printer",
   "Impression en pause": "Print paused",
   "L'imprimante attend une intervention": "The printer needs attention",
-  "Imprimante introuvable dans Home Assistant": "Printer not found in Home Assistant",
-  "Vérifie l'intégration Bambu Lab": "Check the Bambu Lab integration",
   "fin vers": "done around",
   "Jeton refusé par Home Assistant, colles-en un nouveau": "Home Assistant refused the token, paste a new one",
   "Renseigne l'adresse de Home Assistant dans les réglages (réseau local uniquement)": "Set the Home Assistant address in the settings (local network only)",
@@ -5106,7 +5235,37 @@ var EN = {
   "Glisse un fichier ici pour le garder sous la main": "Drop a file here to keep it handy",
   "Jeton d'accès longue durée": "Long-lived access token",
   Connecter: "Connect",
-  "Un serveur ne répond plus": "A server is not responding"
+  "Un serveur ne répond plus": "A server is not responding",
+  Dossier: "Folder",
+  "Défaire le dossier": "Ungroup folder",
+  Retirer: "Remove",
+  "Aucune application trouvée": "No app found",
+  "Lecture du menu Démarrer…": "Reading the Start menu…",
+  "Ajoute tes applis avec le lien en bas à droite, puis pose l'une sur l'autre pour créer un dossier": "Add your apps with the link at the bottom right, then drop one onto another to make a folder",
+  Applis: "Apps",
+  "Ajouter des applis": "Add apps",
+  "Ouverture refusée ou impossible": "Could not open, or not allowed",
+  Retour: "Back",
+  "Renommer le dossier": "Rename folder",
+  "Chercher une application": "Search for an app",
+  "Pendant le plein écran": "While in full screen",
+  "notifications manquées": "missed notifications",
+  "notification manquée": "missed notification",
+  "Notifications manquées": "Missed notifications",
+  "Tout effacer": "Clear all",
+  Caméra: "Camera",
+  Aperçu: "Preview",
+  "Changer de vue": "Switch view",
+  "Commande envoyée": "Command sent",
+  Buse: "Nozzle",
+  Plateau: "Bed",
+  Couche: "Layer",
+  vide: "empty",
+  Confirmer: "Confirm",
+  Reprendre: "Resume",
+  "Mettre en pause": "Pause print",
+  "Confirmer l'arrêt": "Confirm stop",
+  Arrêter: "Stop"
 }, KEYS = Object.keys(EN), fr = !0, setLang = (l) => {
   fr = !l || /^fr/i.test(l), document.documentElement.lang = fr ? "fr" : "en";
 }, locale = () => fr ? "fr-FR" : "en-GB", T = (s) => fr ? s : EN[s] ?? s, translatePage = (root) => {
@@ -5140,6 +5299,9 @@ var W = 540, H = 360, widget = Widget.self, $ = (s) => document.querySelector(s)
   mic: "M12 14.5a3 3 0 0 0 3-3v-6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5.2-3a5.2 5.2 0 0 1-10.4 0H5a7 7 0 0 0 6 6.9V22h2v-3.6a7 7 0 0 0 6-6.9z",
   pin: "M14 2v2h-1v6l3 3v2h-3.2v6h-1.6v-6H8v-2l3-3V4h-1V2z",
   timer: "M9 1h6v2H9zM12 5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zm1 9h-2V8.5h2z",
+  back: "M15.4 5 17 6.600 11.600 12l5.400 5.400L15.400 19l-7-7z",
+  grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  bell: "M12 2.500a1.500 1.500 0 0 1 1.500 1.500v.7A6 6 0 0 1 18 10.500V16l2 2v1H4v-1l2-2v-5.500a6 6 0 0 1 4.500-5.800V4A1.500 1.500 0 0 1 12 2.500zM10 20h4a2 2 0 0 1-4 0z",
   reset: "M12 5V1L6.5 6 12 11V7a5.5 5.5 0 1 1-5.5 5.5h-2A7.5 7.5 0 1 0 12 5z",
   note: "M12 3v10.6A4 4 0 1 0 14 17V7h4V3z"
 }, svg = (n) => {
@@ -5223,7 +5385,26 @@ function beep() {
     console.warn(e);
   }
 }
-var peekTimer = 0;
+var missed = [], recap = 0, miss = (p) => {
+  missed.unshift({ ...p, at: Date.now(), fresh: !0 }), missed.length = Math.min(missed.length, 30);
+};
+function tellMissed() {
+  clearTimeout(recap), recap = 0;
+  let l = missed.filter((x) => x.fresh);
+  if (!l.length || isFullscreen() || isDnd()) return;
+  l.forEach((x) => {
+    x.fresh = !1;
+  });
+  let by = /* @__PURE__ */ new Map();
+  for (let x of l) by.set(x.meta, (by.get(x.meta) || 0) + 1);
+  peek({ kind: "notif", local: !0, icon: "bell", meta: T("Pendant le plein écran"), title: l.length > 1 ? `${l.length} ${T("notifications manquées")}` : `1 ${T("notification manquée")}`, body: [...by].map(([n, c]) => `${n} ${c}`).join(" · "), tint: "#5b4a92", open: () => {
+    S.panel = !0, S.tab = "missed", render();
+  } }, 8e3);
+}
+var forget = (x) => {
+  let i = missed.indexOf(x);
+  i >= 0 && missed.splice(i, 1), render();
+}, peekTimer = 0;
 function armPeek(ms) {
   clearTimeout(peekTimer), peekTimer = setTimeout(endPeek, ms);
 }
@@ -5234,17 +5415,27 @@ function endPeek() {
   n ? peek(n, cfg.notifTime * 1e3) : render();
 }
 function peek(p, ms) {
-  if (!isFullscreen()) {
-    if (p.kind === "volume" && (S.panel || S.peek?.kind === "notif")) return render();
-    if (p.kind === "notif" && S.peek?.kind === "notif")
-      return S.queue.length < 5 && S.queue.push(p), render();
-    S.peek = p, p.kind === "notif" && (S.panel = !1), armPeek(ms), render();
+  if (isFullscreen()) {
+    p.keep && miss(p);
+    return;
   }
+  if (p.kind === "volume" && (S.panel || S.peek?.kind === "notif")) return render();
+  if (p.kind === "notif" && S.peek?.kind === "notif")
+    return S.queue.length < 5 && S.queue.push(p), render();
+  S.peek = p, p.kind === "notif" && (S.panel = !1), armPeek(ms), render();
 }
 var known = null;
 function onNotifications(list) {
   let fresh = known ? list.filter((n) => !known.has(n.id) && Date.now() - Number(n.date) < 15e3) : [];
-  known = new Set(list.map((n) => n.id)), S.peek?.id && !known.has(S.peek.id) && (blurInput(), S.hover = !1, clearTimeout(peekTimer), endPeek()), S.queue = S.queue.filter((q) => !q.id || known.has(q.id)), !(!cfg.showNotifs || isDnd()) && fresh.sort((a, b) => Number(a.date) - Number(b.date)).forEach((n) => peek(toPeek(n), cfg.notifTime * 1e3));
+  known = new Set(list.map((n) => n.id)), S.peek?.id && !known.has(S.peek.id) && (blurInput(), S.hover = !1, clearTimeout(peekTimer), endPeek()), S.queue = S.queue.filter((q) => !q.id || known.has(q.id));
+  for (let x of [...missed]) x.id && !known.has(x.id) && missed.splice(missed.indexOf(x), 1);
+  if (cfg.showNotifs) {
+    if (isFullscreen()) {
+      cfg.showMissed && fresh.forEach((n) => miss(toPeek(n)));
+      return;
+    }
+    isDnd() || fresh.sort((a, b) => Number(a.date) - Number(b.date)).forEach((n) => peek(toPeek(n), cfg.notifTime * 1e3));
+  }
 }
 function toPeek(n) {
   let kids = n.content?.visual?.binding?.$value || [], texts = [], avatar = null;
@@ -5293,14 +5484,14 @@ var toggleMute = () => {
   let p = player();
   p && invoke2(cmd, { id: p.umid }).catch(fail("média"));
 }, el = $("#island"), dragging = !1, openPanel = () => {
-  S.peek = null, clearTimeout(peekTimer), S.panel = !0, S.tab = S.callSince ? "call" : player()?.playing ? "music" : S.tab, render();
+  S.peek = null, clearTimeout(peekTimer), S.panel = !0, S.tab = S.callSince ? "call" : player()?.playing ? "music" : printing() ? "print" : S.tab, render();
 };
 function mode() {
   return S.panel ? "panel" : S.peek ? S.peek.kind : !S.hover && !S.reveal && isCovering() ? "tucked" : S.callSince || pomoActive() || printing() || cfg.showMedia && player()?.playing ? "live" : "idle";
 }
 function render() {
   let hide = isFullscreen();
-  if (S.visible !== !hide && (S.visible = !hide, hide ? (S.panel = S.hover = S.reveal = !1, S.peek = null, S.queue = [], clearTimeout(peekTimer), setThrough(!0), widget.hide()) : widget.isReady && widget.show()), hide) return;
+  if (S.visible !== !hide && (S.visible = !hide, hide ? (S.panel = S.hover = S.reveal = !1, endKeys(), S.peek = null, S.queue = [], clearTimeout(peekTimer), setThrough(!0), widget.hide()) : widget.isReady && widget.show()), !hide && !recap && !isDnd() && missed.some((x) => x.fresh) && (recap = setTimeout(tellMissed, 1200)), hide) return;
   let m = mode(), p = player(), o = output(), now = /* @__PURE__ */ new Date(), hm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
   el.dataset.mode = m, $(".alert").hidden = !serverDown() || m === "panel" || m === "notif", el.classList.toggle("down", serverDown());
   let pr0 = printing() && m !== "panel" && m !== "notif" ? print() : null;
@@ -5322,7 +5513,7 @@ function render() {
 var iconData = (n) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 36 36"><rect x="-6" y="-6" width="36" height="36" rx="9" fill="${n === "timer" ? "#ff9f0a" : "#3a3a40"}"/><path fill="#fff" d="${P[n]}"/></svg>`)}`, ha = new HA(() => {
   trackPrint(), render();
 });
-ha.want = () => [...new Set([...Object.values(ha.printer() || {}), ...store.buttons].filter(Boolean))];
+ha.want = () => [...new Set([...Object.values(ha.printer() || {}).flat(), ...store.buttons].filter(Boolean))];
 async function connect(force) {
   let k = `${cfg.haUrl}|${!!store.ha}`;
   if (!force && k === haKey) return;
@@ -5349,8 +5540,8 @@ function trackPrint() {
   let was = lastPrint;
   if (lastPrint = p.st, was === null || was === p.st || !cfg.showPrint) return;
   let note = (title, body, tint) => {
-    isDnd() || peek({ kind: "notif", local: !0, icon: "printer", meta: T("Imprimante 3D"), title, body, tint, open: () => {
-      openPanel(), S.tab = "home", render();
+    S.panel && S.tab === "print" || (!isDnd() || isFullscreen()) && peek({ kind: "notif", keep: cfg.showMissed, local: !0, icon: "printer", meta: T("Imprimante 3D"), title, body, tint, open: () => {
+      openPanel(), S.tab = "print", render();
     } }, 12e3);
   };
   BUSY.includes(was) && p.st === "finish" ? note(T("Impression terminée"), p.task || T("La pièce est prête"), "#23864a") : BUSY.includes(was) && p.st === "failed" ? note(T("Impression arrêtée"), p.task || T("À vérifier sur l'imprimante"), "#b3372f") : was === "running" && p.st === "pause" && note(T("Impression en pause"), p.task || T("L'imprimante attend une intervention"), "#b8690a");
@@ -5380,8 +5571,8 @@ async function checkServers() {
 var serverDown = () => watched().some((s) => s.ok === !1);
 function renderHome() {
   let need = ha.status === "jeton" || ha.status === "refus" || ha.status === "adresse";
-  $("[data-tab=home]").classList.toggle("pick", S.pick && ha.status === "ok"), $(".h-setup").hidden = !need, $(".h-print").hidden = need || ha.status !== "ok", $(".h-btns").hidden = need, text($(".h-msg"), ha.status === "refus" ? T("Jeton refusé par Home Assistant, colles-en un nouveau") : ha.status === "adresse" ? T("Renseigne l'adresse de Home Assistant dans les réglages (réseau local uniquement)") : T("Colle ici un jeton Home Assistant pour l'imprimante et les boutons")), $(".h-form").hidden = ha.status === "adresse";
-  let p = print(), pi = $(".h-print"), h = 24;
+  $("[data-tab=home]").classList.toggle("pick", S.pick && ha.status === "ok"), $(".h-setup").hidden = !need, $(".h-btns").hidden = need, text($(".h-msg"), ha.status === "refus" ? T("Jeton refusé par Home Assistant, colles-en un nouveau") : ha.status === "adresse" ? T("Renseigne l'adresse de Home Assistant dans les réglages (réseau local uniquement)") : T("Colle ici un jeton Home Assistant pour l'imprimante et les boutons")), $(".h-form").hidden = ha.status === "adresse";
+  let h = 24;
   if (need) h += 74;
   else if (ha.status === "ok")
     if (S.pick) {
@@ -5393,11 +5584,8 @@ function renderHome() {
             S.flash = "", render();
           }, 1800)), save(), ha.follow(), render();
         }), w;
-      }) : [mk("div", "empty", T("Aucune lumière ni scène trouvée"))]), pi.hidden = !0, h += 176;
+      }) : [mk("div", "empty", T("Aucune lumière ni scène trouvée"))]), h += 176;
     } else {
-      text($(".h-task"), p ? p.task || T("Imprimante 3D") : T("Imprimante introuvable dans Home Assistant")), text($(".h-state"), p ? STATE[p.st] || T("État inconnu") : T("Vérifie l'intégration Bambu Lab"));
-      let busy = p && BUSY.includes(p.st);
-      $(".h-bar").hidden = !busy, busy && ($(".h-bar b").style.width = `${p.pct}%`), text($(".h-pct"), busy ? `${p.pct} %` : ""), text($(".h-left"), busy && p.left ? `${mins(p.left)} · ${T("fin vers")} ${new Date(Date.now() + p.left * 6e4).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" })}` : "");
       let rows = store.buttons.map((id) => ({ id, v: ha.states[id] }));
       redraw($(".h-btns"), "b" + rows.map(({ id, v }) => `${id}${v?.s}${v?.a.friendly_name}`).join("|"), () => rows.length ? rows.map(({ id, v }) => {
         let once2 = /^(scene|script)\./.test(id), off = !v || v.s === "unavailable", b = mk("button", `hb ${!once2 && v?.s === "on" ? "on" : ""}`), i = mk("span");
@@ -5410,7 +5598,7 @@ function renderHome() {
             S.flash = "", render();
           }, 2500);
         })), b;
-      }) : [mk("div", "empty", T("Choisis tes boutons avec le lien en bas à droite"))]), h += (busy ? 58 : 44) + 48;
+      }) : [mk("div", "empty", T("Choisis tes boutons avec le lien en bas à droite"))]), h += 48;
     }
   else
     redraw($(".h-btns"), "w" + ha.status, () => [mk("div", "empty", ha.status === "connexion" ? T("Connexion à Home Assistant…") : T("Home Assistant ne répond pas, nouvel essai en cours"))]), h += 44;
@@ -5418,6 +5606,60 @@ function renderHome() {
     let w = mk("span", `srv ${ok === !0 ? "up" : ok === !1 ? "ko" : ""}`, n);
     return w.title = ok === !0 ? T("Répond") : ok === !1 ? T("Ne répond pas") : T("Non vérifié"), w;
   })), h;
+}
+var num = (id) => {
+  let n = id ? parseFloat(ha.states[id]?.s) : NaN;
+  return Number.isFinite(n) ? Math.round(n) : null;
+}, camAt = 0, camBusy = !1;
+function showPic(e) {
+  let box = $(".pr-pic"), im = $(".pr-img"), cam = ha.image(e.cam), cover = ha.image(e.cover), view = cam && (S.pic !== "cover" || !cover) ? "cam" : cover ? "cover" : "";
+  if (setIcon($(".pr-no"), "printer"), text($(".pr-k"), view === "cam" ? T("Caméra") : view === "cover" ? T("Aperçu") : ""), box.title = cam && cover ? T("Changer de vue") : "", box.disabled = !(cam && cover), !view) {
+    im.hidden = !0, im.dataset.v = "";
+    return;
+  }
+  let same = im.dataset.v === view + (view === "cover" ? cover : "");
+  if (camBusy || same && (view === "cover" || Date.now() - camAt < 4e3)) return;
+  let src = view === "cam" ? `${cam}${cam.includes("?") ? "&" : "?"}t=${Date.now()}` : cover, next = new Image();
+  camBusy = !0, camAt = Date.now(), same || (im.hidden = !0);
+  let end = (ok) => () => {
+    camBusy = !1, im.dataset.v = view + (view === "cover" ? cover : ""), ok && (im.src = src), im.hidden = !ok;
+  };
+  next.onload = end(!0), next.onerror = end(!1), next.src = src;
+}
+var ask = null;
+function order(what, id) {
+  if (!ask || ask.what !== what)
+    return clearTimeout(ask?.t), ask = { what, at: Date.now(), t: setTimeout(() => {
+      ask = null, render();
+    }, 4e3) }, render();
+  if (Date.now() - ask.at < 500) return;
+  clearTimeout(ask.t), ask = null;
+  let say = (t) => {
+    S.flash = T(t), render(), setTimeout(() => {
+      S.flash = "", render();
+    }, 2500);
+  };
+  ha.push(id).then(() => say("Commande envoyée")).catch(() => say("Commande refusée"));
+}
+function renderPrint() {
+  let p = print(), e = ha.printer();
+  if (!p || !e) return 84;
+  let busy = BUSY.includes(p.st);
+  showPic(e), text($(".h-task"), p.task || T("Imprimante 3D")), text($(".h-state"), STATE[p.st] || T("État inconnu")), $(".h-bar").hidden = !busy, $(".h-bar b").style.width = `${p.pct}%`, text($(".h-pct"), busy ? `${p.pct} %` : ""), text($(".h-left"), busy && p.left ? `${mins(p.left)} · ${T("fin vers")} ${new Date(Date.now() + p.left * 6e4).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" })}` : "");
+  let deg = (n, a2, b) => {
+    let v = num(a2), w2 = num(b);
+    return v === null ? null : `${T(n)} ${v}${w2 ? `/${w2}` : ""} °C`;
+  }, la = num(e.layer), lt = num(e.layers);
+  text($(".pr-t"), [deg("Buse", e.nozzle, e.nozzleTo), deg("Plateau", e.bed, e.bedTo), busy && la !== null && lt ? `${T("Couche")} ${la}/${lt}` : null].filter(Boolean).join(" · "));
+  let tr = e.trays.map((id) => ha.states[id]).filter(Boolean);
+  redraw($(".pr-ams"), JSON.stringify(tr.map((v) => [v.a.color, v.a.active, v.a.empty, v.a.type, v.a.remain, v.s])), () => tr.map((v, i) => {
+    let d = mk("span", `dot ${v.a.active ? "on" : ""} ${v.a.empty ? "no" : ""}`), c = /^#[0-9a-f]{6}/i.exec(v.a.color || "")?.[0], left = Number(v.a.remain);
+    return c && !v.a.empty && (d.style.background = c), d.title = v.a.empty ? `${i + 1} : ${T("vide")}` : `${i + 1} : ${v.a.type || v.s}${left > 0 ? ` · ${left} %` : ""}`, d;
+  }));
+  let paused = p.st === "pause", a = paused ? e.resume : e.pause, can = (id) => !!id && !!ha.states[id] && ha.states[id].s !== "unavailable", b1 = $(".pr-pause"), b2 = $(".pr-stop");
+  b1.hidden = !busy || !can(a), b2.hidden = !busy || !can(e.stop);
+  let w = paused ? "resume" : "pause";
+  return text(b1, ask?.what === w ? T("Confirmer") : paused ? T("Reprendre") : T("Mettre en pause")), text(b2, ask?.what === "stop" ? T("Confirmer l'arrêt") : T("Arrêter")), b1.classList.toggle("sure", ask?.what === w), b2.classList.toggle("off", ask?.what === "stop"), b1.onclick = () => order(w, a), b2.onclick = () => order("stop", e.stop), 84 + (tr.length || !b1.hidden || !b2.hidden ? 44 : 0);
 }
 var tints = /* @__PURE__ */ new Map();
 function imgTint(src) {
@@ -5447,7 +5689,7 @@ function imgTint(src) {
 }
 var setTint = (c) => {
   c && el.style.getPropertyValue("--tint") !== c && el.style.setProperty("--tint", c);
-}, TINT = { call: "#1f8f4d", volume: "#3d5a96", tasks: "#2c6b50", clip: "#5b4a92", files: "#2f5f8f", home: "#1f6f78" }, tabTint = (p) => S.tab === "music" ? imgTint(p && localSrc(p.thumbnail)) || "#3a3a44" : S.tab === "timer" ? pomo.phase === "work" ? "#b8690a" : "#23864a" : TINT[S.tab], TABS = [["call", "call", T("Appel")], ["music", "note", T("Musique")], ["volume", "vol", T("Volume")], ["timer", "timer", T("Minuteur")], ["tasks", "list", T("Tâches")], ["clip", "clip", T("Presse-papiers")], ["files", "folder", T("Fichiers")], ["home", "home", T("Maison")]], mk = (tag, cls, txt) => {
+}, TINT = { call: "#1f8f4d", volume: "#3d5a96", tasks: "#2c6b50", clip: "#5b4a92", files: "#2f5f8f", home: "#1f6f78", print: "#1f6f78", apps: "#4a4a86", missed: "#5b4a92" }, tabTint = (p) => S.tab === "music" ? imgTint(p && localSrc(p.thumbnail)) || "#3a3a44" : S.tab === "timer" ? pomo.phase === "work" ? "#b8690a" : "#23864a" : TINT[S.tab], TABS = [["missed", "bell", T("Notifications manquées")], ["call", "call", T("Appel")], ["apps", "grid", T("Applis")], ["music", "note", T("Musique")], ["volume", "vol", T("Volume")], ["timer", "timer", T("Minuteur")], ["tasks", "list", T("Tâches")], ["clip", "clip", T("Presse-papiers")], ["files", "folder", T("Fichiers")], ["print", "printer", T("Imprimante 3D")], ["home", "home", T("Maison")]], mk = (tag, cls, txt) => {
   let e = document.createElement(tag);
   return cls && (e.className = cls), txt != null && (e.textContent = txt), e;
 }, ibtn = (icon, title, f, cls = "") => {
@@ -5455,28 +5697,54 @@ var setTint = (c) => {
   return b.title = title, setIcon(b, icon), b.addEventListener("click", (e) => {
     e.stopPropagation(), f(e);
   }), b;
-}, tabOn = { clip: () => cfg.tabClip, files: () => cfg.tabFiles, tasks: () => cfg.tabTasks, home: () => cfg.tabHome && !!(cfg.haUrl || watched().length), call: () => !!S.callSince };
+}, tabOn = { clip: () => cfg.tabClip, files: () => cfg.tabFiles, tasks: () => cfg.tabTasks, home: () => cfg.tabHome && !!(cfg.haUrl || watched().length), call: () => !!S.callSince, apps: () => cfg.tabApps, print: () => cfg.showPrint && !!print(), missed: () => missed.length > 0 }, goTab = (id) => {
+  S.tab = id, S.pick = !1, clearTimeout(ask?.t), ask = null, apps.reset(), blurInput();
+};
 for (let [id, ic, title] of TABS) {
   let b = mk("button", id);
   b.dataset.t = id, b.title = title, setIcon(b, ic), b.addEventListener("click", () => {
-    S.tab = id, S.pick = !1, blurInput(), render();
+    goTab(id), render();
   }), $(".tabs").append(b);
 }
 var redraw = (box, key, build) => {
   box.dataset.k !== key && (box.dataset.k = key, box.replaceChildren(...build()));
-}, store = { tasks: [], files: [], buttons: [], ha: null, seen: [] }, clip = { history: [], pinnedIds: [] }, save = () => invoke2(SeelenCommand.WriteFile, { filename: "donnees.json", content: JSON.stringify(store) }).catch(fail("enregistrement")), baseName = (p) => p.split(/[\\/]/).pop() || p, isImg = (p) => /\.(png|jpe?g|webp|gif|svg)$/i.test(p), fileIcon = (p) => {
+}, store = { tasks: [], files: [], apps: [], buttons: [], ha: null, seen: [] }, clip = { history: [], pinnedIds: [] }, save = () => invoke2(SeelenCommand.WriteFile, { filename: "donnees.json", content: JSON.stringify(store) }).catch(fail("enregistrement")), baseName = (p) => p.split(/[\\/]/).pop() || p, isImg = (p) => /\.(png|jpe?g|webp|gif|svg)$/i.test(p), asked = /* @__PURE__ */ new Set(), want = (o) => {
+  let k = o.umid || o.path;
+  !k || asked.has(k) || (asked.add(k), IconPackManager.requestIconExtraction(o).catch(() => {
+  }));
+}, fileIcon = (p) => {
   if (isImg(p)) return localSrc(p);
   try {
     let i = icons?.getIcon({ path: p });
-    return i || IconPackManager.requestIconExtraction({ path: p }).catch(() => {
-    }), localSrc(i && (i.dark || i.base));
+    return i || want({ path: p }), localSrc(i && (i.dark || i.base));
   } catch {
     return null;
   }
 }, addFiles = (paths) => {
   for (let p of paths) store.files.includes(p) || store.files.unshift(p);
   store.files.length = Math.min(store.files.length, 20), save();
-}, discordOut = () => devices[1].flatMap((d) => d.sessions.filter(isDiscord).map((x) => ({ d, x }))), discordIn = () => devices[0].find((d) => d.sessions.some(isDiscord)), isMuted = () => {
+}, progIcon = (a) => {
+  let i = a.umid && appIcon(a.umid);
+  return i || (a.umid && want({ umid: a.umid }), fileIcon(a.path));
+}, apps = appsTab({
+  root: $("[data-tab=apps]"),
+  store: () => store,
+  S,
+  mk,
+  ibtn,
+  setIcon,
+  redraw,
+  T,
+  icon: progIcon,
+  save: () => save(),
+  render: () => render(),
+  load: () => get(SeelenCommand.GetStartMenuItems, []),
+  launch: (a) => invoke2(SeelenCommand.OpenFile, { path: a.umid ? `shell:AppsFolder\\${a.umid}` : a.path }).then(() => shutPanel()).catch((e) => {
+    fail("ouverture")(e), S.flash = T("Ouverture refusée ou impossible"), render(), setTimeout(() => {
+      S.flash = "", render();
+    }, 2500);
+  })
+}), discordOut = () => devices[1].flatMap((d) => d.sessions.filter(isDiscord).map((x) => ({ d, x }))), discordIn = () => devices[0].find((d) => d.sessions.some(isDiscord)), isMuted = () => {
   let o = discordOut();
   return o.length > 0 && o.every(({ x }) => x.muted);
 };
@@ -5576,12 +5844,20 @@ function renderFiles() {
     })), w;
   })), $(".f-empty").hidden = store.files.length > 0;
 }
+function renderMissed(box) {
+  redraw(box, missed.map((x) => `${x.id}${x.at}${x.umid && appIcon(x.umid) ? 1 : 0}`).join("|"), () => missed.map((x) => {
+    let w = mk("div", "it"), im = mk("img", "sm");
+    return im.src = x.umid && appIcon(x.umid) || iconData(x.icon || "bell"), im.onerror = () => im.remove(), w.append(im, mk("span", "x", [x.title, x.body].filter(Boolean).join(" · ")), mk("span", "m", `${x.meta} ${new Date(x.at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" })}`), ibtn("close", T("Retirer"), () => forget(x))), w.addEventListener("click", () => {
+      missed.splice(missed.indexOf(x), 1), S.panel = S.hover = !1, x.open?.(), render();
+    }), w;
+  }));
+}
 function renderPanel(p, o, now, hm) {
   tabOn[S.tab] && !tabOn[S.tab]() && (S.tab = "music"), document.querySelectorAll(".tabs button").forEach((b) => {
     b.hidden = !!tabOn[b.dataset.t] && !tabOn[b.dataset.t](), b.classList.toggle("on", b.dataset.t === S.tab);
   }), document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.tab === S.tab)), text($(".p-clock"), hm), text($(".p-date"), now.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" })), text($(".p-flag"), S.flash || (isDnd() ? T("Ne pas déranger") : ""));
   let nDone = store.tasks.filter((t) => t.done).length, cl = $(".b-clear");
-  cl.hidden = !(S.tab === "tasks" && nDone || S.tab === "files" && store.files.length || S.tab === "home" && ha.status === "ok"), text(cl, S.tab === "home" ? S.pick ? T("Terminé") : T("Choisir les boutons") : S.tab === "tasks" ? T("Retirer les tâches faites") : T("Vider l'étagère"));
+  cl.hidden = !(S.tab === "tasks" && nDone || S.tab === "files" && store.files.length || S.tab === "apps" || S.tab === "missed" || S.tab === "home" && ha.status === "ok"), text(cl, S.tab === "apps" ? S.add ? T("Terminé") : T("Ajouter des applis") : S.tab === "missed" ? T("Tout effacer") : S.tab === "home" ? S.pick ? T("Terminé") : T("Choisir les boutons") : S.tab === "tasks" ? T("Retirer les tâches faites") : T("Vider l'étagère"));
   let h = 104;
   if (S.tab === "music") {
     let art = p ? localSrc(p.thumbnail) : null;
@@ -5602,7 +5878,12 @@ function renderPanel(p, o, now, hm) {
     renderClip(b), h = Math.min(6, Math.max(1.5, b.children.length)) * 34 + 2;
   } else if (S.tab === "files") renderFiles();
   else if (S.tab === "home") h = renderHome();
-  else if (S.tab === "call") {
+  else if (S.tab === "print") h = renderPrint();
+  else if (S.tab === "apps") h = apps.draw();
+  else if (S.tab === "missed") {
+    let b = $("[data-tab=missed]");
+    renderMissed(b), h = Math.min(6, Math.max(1, b.children.length)) * 34 + 2;
+  } else if (S.tab === "call") {
     text($(".call-head .d"), clock((Date.now() - S.callSince) / 1e3));
     let m = !!discordIn()?.muted, d = isMuted();
     text($(".b-mic"), m ? T("Rétablir le micro") : T("Couper le micro")), $(".b-mic").classList.toggle("off", m), text($(".b-deaf"), d ? T("Rétablir le son") : T("Couper le son")), $(".b-deaf").classList.toggle("off", d), $(".b-deaf").disabled = !discordOut().length, h = 98;
@@ -5614,7 +5895,32 @@ var tNew = $(".t-new"), typing = null, blurInput = () => {
   let i = typing;
   typing = null, i.blur(), widget.window.setFocusable(!1).catch(fail("clavier"));
 };
-for (let i of [tNew, $(".n-in"), $(".h-token")])
+function endKeys() {
+  S.keys && (S.keys = !1, typing || widget.window.setFocusable(!1).catch(fail("clavier")));
+}
+function shutPanel() {
+  blurInput(), endKeys(), apps.reset(), S.panel = S.hover = S.reveal = S.pick = !1, S.seen = null, render();
+}
+async function toggleByKey() {
+  if (!isFullscreen()) {
+    if (S.panel) return shutPanel();
+    openPanel(), S.keys = !0;
+    try {
+      await widget.window.setFocusable(!0), await widget.focus();
+    } catch (e) {
+      fail("clavier")(e);
+    }
+  }
+}
+document.addEventListener("keydown", (e) => {
+  if (!S.panel || !S.keys || typing) return;
+  if (e.key === "Escape") return shutPanel();
+  let d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!d || e.target.type === "range") return;
+  let l = TABS.map((t) => t[0]).filter((t) => !tabOn[t] || tabOn[t]());
+  goTab(l[(l.indexOf(S.tab) + d + l.length) % l.length]), render();
+});
+for (let i of [tNew, $(".n-in"), $(".h-token"), $(".a-q"), $(".a-name")])
   i.addEventListener("click", (e) => e.stopPropagation()), i.addEventListener("pointerdown", async () => {
     if (typing) {
       typing = i;
@@ -5627,7 +5933,7 @@ for (let i of [tNew, $(".n-in"), $(".h-token")])
       fail("clavier")(e);
     }
   }), i.addEventListener("keydown", (e) => {
-    e.key === "Escape" && (blurInput(), S.hover = S.panel = !1, render());
+    e.key === "Escape" && (e.stopPropagation(), shutPanel()), e.key === "Enter" && i === $(".a-name") && (blurInput(), render());
   });
 $(".n-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -5667,12 +5973,18 @@ on(".b-mic", () => {
   d && invoke2(SeelenCommand.MediaToggleMute, { deviceId: d.id, sessionId: null }).catch(fail("micro"));
 });
 on(".b-deaf", () => {
-  let want = !isMuted(), seen = /* @__PURE__ */ new Set();
+  let want2 = !isMuted(), seen = /* @__PURE__ */ new Set();
   for (let { d, x } of discordOut())
-    seen.has(d.id) || x.muted === want || (seen.add(d.id), invoke2(SeelenCommand.MediaToggleMute, { deviceId: d.id, sessionId: x.instanceId }).catch(fail("son Discord")));
+    seen.has(d.id) || x.muted === want2 || (seen.add(d.id), invoke2(SeelenCommand.MediaToggleMute, { deviceId: d.id, sessionId: x.instanceId }).catch(fail("son Discord")));
 });
 on(".b-odisc", () => invoke2(SeelenCommand.OpenFile, { path: "discord://" }).catch(fail("ouverture de Discord")));
+on(".pr-pic", () => {
+  S.pic = S.pic === "cover" ? "cam" : "cover", render();
+});
 on(".b-clear", () => {
+  if (S.tab === "apps") return apps.pick();
+  if (S.tab === "missed")
+    return missed.length = 0, render();
   if (S.tab === "home")
     return S.pick = !S.pick, render();
   S.tab === "tasks" ? store.tasks = store.tasks.filter((t) => !t.done) : store.files = [], save(), render();
@@ -5689,15 +6001,24 @@ $(".seek").addEventListener("click", (e) => {
 on(".b-pstart", pomoToggle);
 on(".b-pskip", () => pomoPhase(pomo.phase === "work" ? "break" : "work", pomo.running));
 on(".b-preset", () => pomoPhase("work", !1));
+var roll = 0, rollAt = 0, rollV = 0;
+el.addEventListener("wheel", (e) => {
+  let o = output();
+  if (!cfg.wheelVolume || !o || S.panel && S.tab !== "music" || S.peek?.kind === "notif" || (e.preventDefault(), roll += e.deltaY, Math.abs(roll) < 30)) return;
+  let up = roll < 0;
+  roll = 0, rollV = Math.max(0, Math.min(100, (Date.now() - rollAt < 600 ? rollV : Math.round(o.volume * 100)) + (up ? 2 : -2))), rollAt = Date.now(), up && o.muted && toggleMute(), setLevel({ id: o.id, d: o.id, s: null }, rollV), S.panel ? (S.flash = `${T("Volume")} ${rollV} %`, render(), clearTimeout(S.ft), S.ft = setTimeout(() => {
+    S.flash = "", render();
+  }, 1200)) : peek({ kind: "volume" }, 1600);
+}, { passive: !1 });
 var leaveTimer = 0;
 function setHover(h) {
   h ? (clearTimeout(leaveTimer), leaveTimer = 0, S.hover || (S.hover = !0, render())) : S.hover && !leaveTimer && (leaveTimer = setTimeout(() => {
-    leaveTimer = 0, !(dragging || typing || S.drag) && (S.hover = S.panel = S.reveal = S.pick = !1, S.seen = null, render());
+    leaveTimer = 0, !(dragging || typing || S.drag || S.grab) && shutPanel();
   }, 600));
 }
 function onMouse([x, y]) {
   if (!monitor || !S.visible) return;
-  let d = window.devicePixelRatio || 1, cx = (monitor.rect.left + monitor.rect.right) / 2, r = el.getBoundingClientRect(), lx = (x - cx) / d + W / 2, ly = (y - monitor.rect.top) / d, g = 4, inside = ly >= 0 && lx >= r.left - g && lx <= r.right + g && ly <= r.bottom + g;
+  let d = window.devicePixelRatio || 1, cx = (monitor.rect.left + monitor.rect.right) / 2, r = el.getBoundingClientRect(), lx = (x - cx) / d + W / 2, ly = (y - monitor.rect.top) / d, g = 4, inside = S.grab || ly >= 0 && lx >= r.left - g && lx <= r.right + g && ly <= r.bottom + g;
   setThrough(!inside), setHover(inside), typing && !inside && ly > r.bottom + 60 && (blurInput(), setHover(!1));
 }
 var sub = (e, f) => subscribe(e, ({ payload }) => {
@@ -5734,7 +6055,7 @@ await Promise.all([
     clip = d, purgeClip(), render();
   }),
   sub(SeelenEvent.GlobalFocusChanged, (f) => {
-    typing && f.id !== widget.windowId && blurInput();
+    f.id !== widget.windowId && (S.keys && !S.hover ? shutPanel() : typing && blurInput());
   }),
   getCurrentWebview().onDragDropEvent(({ payload: d }) => {
     if (!cfg.tabFiles) return;
@@ -5759,6 +6080,7 @@ onDevices(await get(SeelenCommand.GetMediaDevices, [[], []]));
 IconPackManager.create().then((m) => {
   icons = m, m.onChange(render), render();
 }).catch(fail("icônes"));
+widget.onTrigger(toggleByKey);
 setInterval(() => {
   pomoTick(), S.visible !== !1 && render();
 }, 1e3);

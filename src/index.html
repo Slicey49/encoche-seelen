@@ -37,9 +37,16 @@
       <div class="tab" data-tab="tasks"><div class="list t-list"></div><form class="t-form"><input class="t-new" maxlength="140" placeholder="Ajouter une tâche" autocomplete="off" spellcheck="false"></form></div>
       <div class="tab list" data-tab="clip"></div>
       <div class="tab" data-tab="files"><div class="f-list"></div><div class="empty f-empty">Glisse un fichier ici pour le garder sous la main</div></div>
+      <div class="tab" data-tab="print">
+        <div class="pr"><button class="pr-pic"><img class="pr-img" alt="" hidden><span class="pr-no"></span><span class="pr-k"></span></button>
+          <div class="pr-i"><div class="h-row"><span class="h-task"></span><span class="h-pct"></span></div><div class="bar thin h-bar"><b></b></div><div class="h-row s"><span class="h-state"></span><span class="h-left"></span></div><div class="pr-t"></div></div></div>
+        <div class="pr-b"><div class="pr-ams"></div><button class="pill pr-pause"></button><button class="pill pr-stop"></button></div>
+      </div>
+      <div class="tab" data-tab="apps"><div class="a-head"><button class="ib a-back" title="Retour"></button><input class="a-name" maxlength="30" autocomplete="off" spellcheck="false" title="Renommer le dossier"></div>
+        <input class="fld a-q" placeholder="Chercher une application" autocomplete="off" spellcheck="false"><div class="list a-list"></div><div class="list a-grid"></div></div>
+      <div class="tab list" data-tab="missed"></div>
       <div class="tab" data-tab="home">
         <div class="h-setup"><div class="h-msg"></div><form class="h-form"><input class="fld h-token" type="password" placeholder="Jeton d'accès longue durée" autocomplete="off"><button class="pill">Connecter</button></form></div>
-        <div class="h-print"><div class="h-row"><span class="h-task"></span><span class="h-pct"></span></div><div class="bar thin h-bar"><b></b></div><div class="h-row s"><span class="h-state"></span><span class="h-left"></span></div></div>
         <div class="h-btns"></div><div class="h-srv"></div>
       </div>
       <footer><span class="p-clock"></span><span class="p-date"></span><span class="p-flag"></span><button class="link b-clear"></button></footer>

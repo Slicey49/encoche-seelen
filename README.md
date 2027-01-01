@@ -17,7 +17,10 @@ Une encoche animée en haut de l'écran pour Windows 11, sous forme de widget [S
 - **Presse-papiers** : ce qui ressemble à un mot de passe est masqué ; effacement automatique en option
 - **Micro Discord** : durée, couper le micro ou le son
 - **Home Assistant** : jusqu'à 4 boutons (lumières, scènes, scripts, prises)
-- **Imprimante 3D Bambu Lab**, via Home Assistant : progression, temps restant, alerte de fin
+- **Imprimante 3D Bambu Lab**, via Home Assistant : caméra ou aperçu, progression, températures, bobines de l'AMS, alerte de fin ; pause et arrêt avec confirmation
+- **Applis et dossiers** : tes applications à portée de main ; pose l'une sur l'autre pour créer un dossier
+- **Résumé après un jeu** : ce qui est arrivé en plein écran est gardé en mémoire, puis résumé au retour
+- **Molette** sur l'encoche pour le volume, **Win + Alt + E** pour l'ouvrir au clavier (modifiable dans Seelen UI)
 - **Serveurs** : point rouge si l'un d'eux ne répond plus
 
 Elle se réduit à un trait au-dessus des fenêtres, disparaît en plein écran et respecte le mode Ne pas déranger.
@@ -28,7 +31,7 @@ Il faut Windows et Seelen UI 2.9.0 ou plus récent.
 
 1. Télécharge [encoche.zip](https://github.com/Slicey49/encoche-seelen/raw/main/encoche.zip) et décompresse-le.
 2. Copie le dossier `encoche` dans `%APPDATA%\com.seelen.seelen-ui\widgets\`.
-3. Dans les paramètres de Seelen UI, ouvre **Encoche** et active le widget. S'il n'apparaît pas, redémarre Seelen UI.
+3. Dans les paramètres de Seelen UI, ouvre **Encoche** et active le widget. S'il n'apparaît pas, redémarre Seelen UI. Après une mise à jour, désactive puis réactive le widget s'il a disparu.
 
 Conseil : dans **Icônes volantes** (Flyouts), désactive notifications, volume et média pour éviter les doublons.
 
@@ -49,6 +52,8 @@ Conseil : dans **Icônes volantes** (Flyouts), désactive notifications, volume 
 
 - Pas de participants ni de bouton pour raccrocher un appel Discord.
 - L'effacement du presse-papiers concerne l'historique de Seelen UI, pas celui de Windows (Win + V).
+- Les boutons pause et arrêt n'apparaissent que si l'intégration Bambu Lab de Home Assistant les fournit.
+- Seelen UI demande une autorisation à la première ouverture d'une appli.
 - Le widget s'affiche sur l'écran principal seulement.
 - Testé sur un seul PC pour l'instant. Le suivi d'imprimante, les boutons et la réponse aux notifications ont surtout été testés en simulation. Les retours sont les bienvenus dans les [Issues](../../issues).
 
@@ -70,12 +75,12 @@ npm test        # nécessite Chrome ; chemin réglable avec la variable CHROME
 
 An animated notch at the top of your Windows 11 screen, built as a [Seelen UI](https://github.com/eythaann/Seelen-UI) widget. The interface follows Seelen UI's language: French, or English for every other language.
 
-**Features:** live Windows notifications (open, and reply when the app allows it), music, per-app volume, Pomodoro, tasks, drag-and-drop file shelf, clipboard with password hiding, Discord microphone status, Home Assistant buttons, Bambu Lab print progress through Home Assistant, and server monitoring. It shrinks above windows, hides in full screen and respects Do not disturb.
+**Features:** live Windows notifications (open, and reply when the app allows it), music, per-app volume, Pomodoro, tasks, drag-and-drop file shelf, clipboard with password hiding, Discord microphone status, Home Assistant buttons, app launcher with folders (drop one app onto another), Bambu Lab printer through Home Assistant (camera, progress, temperatures, AMS colors, pause and stop with confirmation), a recap of what you missed in full screen, mouse-wheel volume, a Win + Alt + E shortcut, and server monitoring. It shrinks above windows, hides in full screen and respects Do not disturb.
 
 **Install** (Windows, Seelen UI 2.9.0 or later):
 1. Download [encoche.zip](https://github.com/Slicey49/encoche-seelen/raw/main/encoche.zip) and unzip it.
 2. Copy the `encoche` folder to `%APPDATA%\com.seelen.seelen-ui\widgets\`.
-3. Open **Encoche** in Seelen UI's settings and enable it. Restart Seelen UI if it isn't listed.
+3. Open **Encoche** in Seelen UI's settings and enable it. Restart Seelen UI if it isn't listed. After an update, turn the widget off and on if it has disappeared.
 
 **Home Assistant (optional):** set its address in the widget settings, create a long-lived access token (ideally for a dedicated non-admin user) and paste it in the notch's Home tab only.
 
