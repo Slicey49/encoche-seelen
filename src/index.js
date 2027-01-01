@@ -4,7 +4,8 @@ import { IconPackManager, invoke, SeelenCommand as C, SeelenEvent as E, Settings
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { HA, localUrl, seal, unseal } from "./ha.js";
-import { appsTab } from "./apps.js";
+import { appsTab, drop } from "./apps.js";
+import { arrange } from "./tabs.js";
 import { looksSecret } from "./secret.js";
 import { locale, setLang, T, translatePage } from "./i18n.js";
 
@@ -18,7 +19,7 @@ const P = {
   call: "M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z",
   home: "M12 3 2.5 11h2.7v9h5.3v-6h3v6h5.3v-9h2.7z", printer: "M4 3h16v2H4zM4 5h2v14H4zM18 5h2v14h-2zM3 19h18v2H3zM10 5h4v4l-2 2-2-2zM8.5 14h7v5h-7z", eye: "M12 6c4.500 0 8 3 9.500 6-1.500 3-5 6-9.500 6s-8-3-9.500-6C4 9 7.500 6 12 6zm0 2.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z", send: "M3 4l18 8-18 8 3-8zm4.500 7H14v2H7.500z", scene: "M12 3l2.300 6.200L21 12l-6.700 2.800L12 21l-2.300-6.200L3 12l6.700-2.800z", bulb: "M12 2a7 7 0 0 0-4 12.700V17h8v-2.300A7 7 0 0 0 12 2zM8.500 18.500h7V20h-7zM10 21h4v1.500h-4z",
   list: "M3.5 6.2 5 7.7 8 4.7 9 5.7 5 9.7 2.5 7.2zM11 6h10v2H11zM3.5 15.2 5 16.7 8 13.7 9 14.7 5 18.7 2.5 16.2zM11 15h10v2H11z", clip: "M9 2h6v2h4v17H5V4h4zM7 6v13h10V6h-2v2H9V6z", folder: "M3 5h6.5l2 2.2H21V19H3z", check: "M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L20.6 7.9l-1.4-1.4z", mic: "M12 14.5a3 3 0 0 0 3-3v-6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5.2-3a5.2 5.2 0 0 1-10.4 0H5a7 7 0 0 0 6 6.9V22h2v-3.6a7 7 0 0 0 6-6.9z", pin: "M14 2v2h-1v6l3 3v2h-3.2v6h-1.6v-6H8v-2l3-3V4h-1V2z",
-  timer: "M9 1h6v2H9zM12 5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zm1 9h-2V8.5h2z", back: "M15.4 5 17 6.600 11.600 12l5.400 5.400L15.400 19l-7-7z", grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", bell: "M12 2.500a1.500 1.500 0 0 1 1.500 1.500v.7A6 6 0 0 1 18 10.500V16l2 2v1H4v-1l2-2v-5.500a6 6 0 0 1 4.500-5.800V4A1.500 1.500 0 0 1 12 2.500zM10 20h4a2 2 0 0 1-4 0z", reset: "M12 5V1L6.5 6 12 11V7a5.5 5.5 0 1 1-5.5 5.5h-2A7.5 7.5 0 1 0 12 5z", note: "M12 3v10.6A4 4 0 1 0 14 17V7h4V3z",
+  timer: "M9 1h6v2H9zM12 5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zm1 9h-2V8.5h2z", tune: "M4 6h9v2H4zM17 6h3v2h-3zM14 4h2v6h-2zM4 16h3v2H4zM11 16h9v2h-9zM8 14h2v6H8z", back: "M15.4 5 17 6.600 11.600 12l5.400 5.400L15.400 19l-7-7z", grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", bell: "M12 2.500a1.500 1.500 0 0 1 1.500 1.500v.7A6 6 0 0 1 18 10.500V16l2 2v1H4v-1l2-2v-5.500a6 6 0 0 1 4.500-5.800V4A1.500 1.500 0 0 1 12 2.500zM10 20h4a2 2 0 0 1-4 0z", reset: "M12 5V1L6.5 6 12 11V7a5.5 5.5 0 1 1-5.5 5.5h-2A7.5 7.5 0 1 0 12 5z", note: "M12 3v10.6A4 4 0 1 0 14 17V7h4V3z",
 };
 const svg = (n) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); const p = document.createElementNS(s.namespaceURI, "path"); p.setAttribute("d", P[n]); s.append(p); return s; };
 const setIcon = (el, n) => { if (el.dataset.i !== (n || "")) { el.dataset.i = n || ""; el.replaceChildren(...(n ? [svg(n)] : [])); } };
@@ -252,7 +253,7 @@ let lastPrint = null;
 function trackPrint() {
   const p = print(); if (!p || !STATE[p.st]) return;
   const was = lastPrint; lastPrint = p.st; if (was === null || was === p.st || !cfg.showPrint) return;
-  const note = (title, body, tint) => { if (S.panel && S.tab === "print") return; if (!isDnd() || isFullscreen()) peek({ kind: "notif", keep: cfg.showMissed, local: true, icon: "printer", meta: T("Imprimante 3D"), title, body, tint, open: () => { openPanel(); S.tab = "print"; render(); } }, 12000); };
+  const note = (title, body, tint) => { if (S.panel && S.tab === "print") return; if (!isDnd() || isFullscreen()) peek({ kind: "notif", keep: cfg.showMissed, local: true, icon: "printer", meta: T("Imprimante 3D"), title, body, tint, open: () => { openPanel(); force("print"); } }, 12000); };
   if (BUSY.includes(was) && p.st === "finish") note(T("Impression terminée"), p.task || T("La pièce est prête"), "#23864a");
   else if (BUSY.includes(was) && p.st === "failed") note(T("Impression arrêtée"), p.task || T("À vérifier sur l'imprimante"), "#b3372f");
   else if (was === "running" && p.st === "pause") note(T("Impression en pause"), p.task || T("L'imprimante attend une intervention"), "#b8690a");
@@ -348,12 +349,16 @@ const TABS = [["missed", "bell", T("Notifications manquées")], ["call", "call",
 const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const ibtn = (icon, title, f, cls = "") => { const b = mk("button", `ib ${cls}`); b.title = title; setIcon(b, icon); b.addEventListener("click", (e) => { e.stopPropagation(); f(e); }); return b; };
 const tabOn = { clip: () => cfg.tabClip, files: () => cfg.tabFiles, tasks: () => cfg.tabTasks, home: () => cfg.tabHome && !!(cfg.haUrl || watched().length), call: () => !!S.callSince, apps: () => cfg.tabApps, print: () => cfg.showPrint && !!print(), missed: () => missed.length > 0 };
-const goTab = (id) => { S.tab = id; S.pick = false; clearTimeout(ask?.t); ask = null; apps.reset(); blurInput(); };
+const PINNED = ["missed", "call"], FREE = TABS.map((t) => t[0]).filter((t) => !PINNED.includes(t));
+const tabOrder = () => [...PINNED, ...arrange(FREE, store.tabs.order)], able = (id) => !tabOn[id] || !!tabOn[id](), masked = (id) => (store.tabs.hidden || []).includes(id);
+/** Un onglet masqué se montre quand même si on l'appelle exprès (fichier déposé, alerte de l'imprimante). */
+const shown = (id) => able(id) && (!masked(id) || S.force === id), visible = () => tabOrder().filter(shown), force = (id) => { S.tab = S.force = id; render(); };
+const goTab = (id) => { if (id !== S.force) S.force = null; S.tab = id; S.pick = false; clearTimeout(ask?.t); ask = null; apps.reset(); blurInput(); };
 for (const [id, ic, title] of TABS) { const b = mk("button", id); b.dataset.t = id; b.title = title; setIcon(b, ic); b.addEventListener("click", () => { goTab(id); render(); }); $(".tabs").append(b); }
 /** Ne reconstruit une liste que si son contenu a changé, pour ne jamais voler un clic en cours. */
 const redraw = (box, key, build) => { if (box.dataset.k === key) return; box.dataset.k = key; box.replaceChildren(...build()); };
 
-let store = { tasks: [], files: [], apps: [], buttons: [], ha: null, seen: [] }, clip = { history: [], pinnedIds: [] };
+let store = { tasks: [], files: [], apps: [], buttons: [], ha: null, seen: [], tabs: {} }, clip = { history: [], pinnedIds: [] };
 const save = () => invoke(C.WriteFile, { filename: "donnees.json", content: JSON.stringify(store) }).catch(fail("enregistrement"));
 const baseName = (p) => p.split(/[\\/]/).pop() || p;
 const isImg = (p) => /\.(png|jpe?g|webp|gif|svg)$/i.test(p);
@@ -431,12 +436,46 @@ function renderMissed(box) {
     w.addEventListener("click", () => { missed.splice(missed.indexOf(x), 1); S.panel = S.hover = false; x.open?.(); render(); }); return w;
   }));
 }
+/** Organisation des onglets : un clic masque ou montre, un glisser déplace. Les appels et les notifications manquées restent en tête. */
+let slid = false;
+function renderTune() {
+  const box = $("[data-tab=tune]"), list = arrange(FREE, store.tabs.order).filter(able), names = new Map(TABS.map((t) => [t[0], t]));
+  const put = (v) => { store.tabs = { ...store.tabs, ...v }; save(); render(); };
+  redraw(box, list.map((id) => id + masked(id)).join(), () => list.map((id) => {
+    const [, ic, title] = names.get(id), w = mk("div", `ap tn ${masked(id) ? "off" : ""}`), face = mk("span", "a-i"), k = mk("span", "ck"); w.dataset.id = id;
+    setIcon(face, ic); if (!masked(id)) setIcon(k, "check"); w.append(face, mk("span", "x", title), k); w.title = masked(id) ? T("Afficher") : T("Masquer");
+    w.addEventListener("click", () => {
+      if (slid) return; const h = store.tabs.hidden || [];
+      if (masked(id)) return put({ hidden: h.filter((x) => x !== id) });
+      if (list.filter((x) => !masked(x)).length > 1) return put({ hidden: [...h, id] });
+      S.flash = T("Garde au moins un onglet"); render(); setTimeout(() => { S.flash = ""; render(); }, 2500);
+    });
+    w.addEventListener("pointerdown", (e) => {
+      if (e.button) return; const x0 = e.clientX, y0 = e.clientY; let ghost = null, goal = null; slid = false;
+      const clear = () => box.querySelectorAll(".before,.after").forEach((n) => n.classList.remove("before", "after"));
+      const move = (v) => {
+        if (!ghost) { if (Math.hypot(v.clientX - x0, v.clientY - y0) < 6) return; slid = S.grab = true; w.setPointerCapture(e.pointerId); ghost = face.cloneNode(true); ghost.classList.add("ghost", "tg"); document.body.append(ghost); w.classList.add("held"); w.removeAttribute("title"); }
+        ghost.style.left = `${v.clientX}px`; ghost.style.top = `${v.clientY}px`; clear(); goal = null;
+        const t = document.elementFromPoint(v.clientX, v.clientY)?.closest?.(".tn"); if (!t || t === w) return;
+        const r = t.getBoundingClientRect(), where = v.clientX < r.left + r.width / 2 ? "before" : "after"; goal = { to: t.dataset.id, where }; t.classList.add(where);
+      };
+      const end = (ok) => () => {
+        w.removeEventListener("pointermove", move); w.removeEventListener("pointerup", up); w.removeEventListener("pointercancel", no);
+        clear(); ghost?.remove(); w.classList.remove("held"); S.grab = false; setTimeout(() => { slid = false; }, 0);
+        if (ok && goal) { const l = arrange(FREE, store.tabs.order); put({ order: drop(l, l.indexOf(id), l.indexOf(goal.to), goal.where) }); }
+      };
+      const up = end(true), no = end(false); w.addEventListener("pointermove", move); w.addEventListener("pointerup", up); w.addEventListener("pointercancel", no);
+    });
+    return w;
+  }));
+  return Math.max(1, Math.ceil(list.length / 6)) * 76;
+}
 function renderPanel(p, o, now, hm) {
-  if (tabOn[S.tab] && !tabOn[S.tab]()) S.tab = "music";
-  document.querySelectorAll(".tabs button").forEach((b) => { b.hidden = !!tabOn[b.dataset.t] && !tabOn[b.dataset.t](); b.classList.toggle("on", b.dataset.t === S.tab); });
+  const tabs = visible(); if (S.tab !== "tune" && !tabs.includes(S.tab)) S.tab = tabs[0] || "tune";
+  document.querySelectorAll(".tabs button").forEach((b) => { b.hidden = !tabs.includes(b.dataset.t); b.style.order = tabs.indexOf(b.dataset.t); b.classList.toggle("on", b.dataset.t === S.tab); });
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.tab === S.tab));
   text($(".p-clock"), hm); text($(".p-date"), now.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" })); text($(".p-flag"), S.flash || (isDnd() ? T("Ne pas déranger") : ""));
-  const nDone = store.tasks.filter((t) => t.done).length, cl = $(".b-clear"); cl.hidden = !((S.tab === "tasks" && nDone) || (S.tab === "files" && store.files.length) || S.tab === "apps" || S.tab === "missed" || (S.tab === "home" && ha.status === "ok")); text(cl, S.tab === "apps" ? (S.add ? T("Terminé") : T("Ajouter des applis")) : S.tab === "missed" ? T("Tout effacer") : S.tab === "home" ? (S.pick ? T("Terminé") : T("Choisir les boutons")) : S.tab === "tasks" ? T("Retirer les tâches faites") : T("Vider l'étagère"));
+  const nDone = store.tasks.filter((t) => t.done).length, cl = $(".b-clear"); cl.hidden = !((S.tab === "tasks" && nDone) || (S.tab === "files" && store.files.length) || S.tab === "apps" || S.tab === "missed" || (S.tab === "tune" && (store.tabs.order || store.tabs.hidden?.length)) || (S.tab === "home" && ha.status === "ok")); $(".p-tune").classList.toggle("on", S.tab === "tune"); text(cl, S.tab === "tune" ? T("Ordre d'origine") : S.tab === "apps" ? (S.add ? T("Terminé") : T("Ajouter des applis")) : S.tab === "missed" ? T("Tout effacer") : S.tab === "home" ? (S.pick ? T("Terminé") : T("Choisir les boutons")) : S.tab === "tasks" ? T("Retirer les tâches faites") : T("Vider l'étagère"));
   let h = 104;
   if (S.tab === "music") {
     const art = p ? localSrc(p.thumbnail) : null; setImg($(".p-art"), art); $(".p-noart").hidden = !!art; setIcon($(".p-noart"), "note");
@@ -452,6 +491,7 @@ function renderPanel(p, o, now, hm) {
   else if (S.tab === "files") renderFiles();
   else if (S.tab === "home") h = renderHome();
   else if (S.tab === "print") h = renderPrint();
+  else if (S.tab === "tune") h = renderTune();
   else if (S.tab === "apps") h = apps.draw();
   else if (S.tab === "missed") { const b = $("[data-tab=missed]"); renderMissed(b); h = Math.min(6, Math.max(1, b.children.length)) * 34 + 2; }
   else if (S.tab === "call") {
@@ -467,7 +507,7 @@ let typing = null;
 const blurInput = () => { if (!typing) return; const i = typing; typing = null; i.blur(); widget.window.setFocusable(false).catch(fail("clavier")); };
 /** Panneau ouvert au clavier : Échap ferme, les flèches changent d'onglet, et il se referme si une autre fenêtre prend la main. */
 function endKeys() { if (!S.keys) return; S.keys = false; if (!typing) widget.window.setFocusable(false).catch(fail("clavier")); }
-function shutPanel() { blurInput(); endKeys(); apps.reset(); S.panel = S.hover = S.reveal = S.pick = false; S.seen = null; render(); }
+function shutPanel() { blurInput(); endKeys(); apps.reset(); S.panel = S.hover = S.reveal = S.pick = false; S.seen = S.force = null; if (S.tab === "tune") S.tab = S.prev; render(); }
 async function toggleByKey() {
   if (isFullscreen()) return; if (S.panel) return shutPanel();
   openPanel(); S.keys = true; try { await widget.window.setFocusable(true); await widget.focus(); } catch (e) { fail("clavier")(e); }
@@ -475,7 +515,7 @@ async function toggleByKey() {
 document.addEventListener("keydown", (e) => {
   if (!S.panel || !S.keys || typing) return; if (e.key === "Escape") return shutPanel();
   const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d || e.target.type === "range") return;
-  const l = TABS.map((t) => t[0]).filter((t) => !tabOn[t] || tabOn[t]()); goTab(l[(l.indexOf(S.tab) + d + l.length) % l.length]); render();
+  const l = visible(); if (l.length) goTab(l[(l.indexOf(S.tab) + d + l.length) % l.length]); render();
 });
 for (const i of [tNew, $(".n-in"), $(".h-token"), $(".a-q"), $(".a-name")]) {
   i.addEventListener("click", (e) => e.stopPropagation());
@@ -501,7 +541,9 @@ on(".b-mic", () => { const d = discordIn(); if (d) invoke(C.MediaToggleMute, { d
 on(".b-deaf", () => { const want = !isMuted(), seen = new Set(); for (const { d, x } of discordOut()) { if (seen.has(d.id) || x.muted === want) continue; seen.add(d.id); invoke(C.MediaToggleMute, { deviceId: d.id, sessionId: x.instanceId }).catch(fail("son Discord")); } });
 on(".b-odisc", () => invoke(C.OpenFile, { path: "discord://" }).catch(fail("ouverture de Discord")));
 on(".pr-pic", () => { S.pic = S.pic === "cover" ? "cam" : "cover"; render(); });
-on(".b-clear", () => { if (S.tab === "apps") return apps.pick(); if (S.tab === "missed") { missed.length = 0; return render(); } if (S.tab === "home") { S.pick = !S.pick; return render(); } if (S.tab === "tasks") store.tasks = store.tasks.filter((t) => !t.done); else store.files = []; save(); render(); });
+setIcon($(".p-tune"), "tune");
+on(".p-tune", () => { if (S.tab === "tune") goTab(S.prev); else { const from = S.tab; goTab("tune"); S.prev = from; } render(); });
+on(".b-clear", () => { if (S.tab === "tune") { store.tabs = {}; save(); return render(); } if (S.tab === "apps") return apps.pick(); if (S.tab === "missed") { missed.length = 0; return render(); } if (S.tab === "home") { S.pick = !S.pick; return render(); } if (S.tab === "tasks") store.tasks = store.tasks.filter((t) => !t.done); else store.files = []; save(); render(); });
 $(".h-form").addEventListener("submit", async (e) => { e.preventDefault(); const i = $(".h-token"), v = i.value.trim(); if (!v) return; i.value = ""; blurInput(); store.ha = await seal(v); await save(); connect(true); });
 $(".seek").addEventListener("click", (e) => { const p = player(), b = e.currentTarget.getBoundingClientRect(); if (!p?.availableControls.seek) return; invoke(C.MediaSeek, { id: p.umid, position: Math.round(((e.clientX - b.left) / b.width) * Number(p.timeline.end)) }).catch(fail("position")); });
 on(".b-pstart", pomoToggle); on(".b-pskip", () => pomoPhase(pomo.phase === "work" ? "break" : "work", pomo.running)); on(".b-preset", () => pomoPhase("work", false));
@@ -542,7 +584,7 @@ await Promise.all([
   sub(E.GlobalFocusChanged, (f) => { if (f.id === widget.windowId) return; if (S.keys && !S.hover) shutPanel(); else if (typing) blurInput(); }),
   getCurrentWebview().onDragDropEvent(({ payload: d }) => {
     if (!cfg.tabFiles) return; const z = $("[data-tab=files]");
-    if (d.type === "enter" || d.type === "over") { S.drag = true; if (!S.panel || S.tab !== "files") { openPanel(); S.tab = "files"; render(); } z.classList.add("drop"); }
+    if (d.type === "enter" || d.type === "over") { S.drag = true; if (!S.panel || S.tab !== "files") { openPanel(); force("files"); } z.classList.add("drop"); }
     else { S.drag = false; z.classList.remove("drop"); if (d.type === "drop") addFiles(d.paths || []); render(); }
   }).catch(fail("glisser-déposer")),
 ]);

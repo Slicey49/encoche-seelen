@@ -1,4 +1,4 @@
-import { looksSecret as s } from "../src/secret.js"; import { HA, localUrl as l } from "../src/ha.js"; import { catalog, drop, without } from "../src/apps.js";
+import { looksSecret as s } from "../src/secret.js"; import { arrange } from "../src/tabs.js"; import { HA, localUrl as l } from "../src/ha.js"; import { catalog, drop, without } from "../src/apps.js";
 const yes=["Tr0ub4dor&3","kX9!mPq2vL","sk-abcdefghijklmnopqrstuv","ghp_abcdefghijklmnopqrstuvwxyz0123","mdp : soleil42","4111 1111 1111 1111","eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc","aB3dE5gH8k","https://alice:motdepasse@serveur.lan/","a8f5f167f44f4964e6c998dee827110c"];
 const no=["Bonjour à tous","https://seelen.io/docs?id=aB3!x","C:\\Users\\Alice\\Documents\\Rapport2026!.docx","alice@exemple.fr","Support_casque_v2.3mf","31/12/2026","06 12 34 56 78","#0a84ff","anticonstitutionnellement","192.168.0.10","2026.12.4","Aujourd'hui!","Projet-2026","rendu.png","1234567890123"];
 let f=0; for(const x of yes) if(!s(x)){f++;console.log("RATÉ",x)} for(const x of no) if(s(x)){f++;console.log("À TORT",x)} if(!s("bonjour","KeePassXC"))f++;
@@ -13,4 +13,6 @@ const reg = (s, k, d = "sensor") => ({ entity_id: `${d}.${s}_${k}`.toLowerCase()
 h.registry = [reg("B", "stop", "button"), reg("A", "print_progress"), reg("B", "print_status"), reg("A", "print_status"), { entity_id: "sensor.t1", platform: "bambu_lab", unique_id: "P1S_A_AMS_9_tray_1" }, { entity_id: "sensor.t2", platform: "bambu_lab", unique_id: "P1S_B_AMS_9_tray_1" }];
 const pr = h.printer(); eq(pr.status, "sensor.a_print_status"); eq(String(pr.stop), "undefined"); eq(pr.trays.join(), "sensor.t1");
 h.origin = "http://ha.local"; h.states = { c: { s: "idle", a: { entity_picture: "/api/camera_proxy/camera.x?token=1" } }, d: { s: "idle", a: { entity_picture: "https://exemple.com/x.png" } } }; eq(h.image("c"), "http://ha.local/api/camera_proxy/camera.x?token=1"); eq(String(h.image("d")), "null");
+// onglets
+const O = (o) => arrange(["a", "b", "c", "d"], o).join(""); eq(O(), "abcd"); eq(O(["d", "a"]), "dabc"); eq(O(["c", "zz", "c", "b", "a", "d"]), "cbad"); eq(O([]), "abcd");
 console.log(f ? `${f} échecs` : "unit OK"); if (f) process.exit(1);

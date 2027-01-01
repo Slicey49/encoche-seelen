@@ -27,6 +27,7 @@ Une encoche animée en haut de l'écran pour Windows 11, sous forme de widget [S
 - **Home Assistant** : jusqu'à 4 boutons (lumières, scènes, scripts, prises)
 - **Imprimante 3D Bambu Lab**, via Home Assistant : caméra ou aperçu, progression, températures, bobines de l'AMS, alerte de fin ; pause et arrêt avec confirmation
 - **Applis et dossiers** : tes applications à portée de main ; pose l'une sur l'autre pour créer un dossier
+- **Onglets à ta façon** : l'icône de réglage, à côté de la date, permet de masquer et de déplacer les onglets
 - **Résumé après un jeu** : ce qui est arrivé en plein écran est gardé en mémoire, puis résumé au retour
 - **Molette** sur l'encoche pour le volume, **Win + Alt + E** pour l'ouvrir au clavier (modifiable dans Seelen UI)
 - **Serveurs** : point rouge si l'un d'eux ne répond plus
@@ -83,7 +84,7 @@ npm test        # nécessite Chrome ; chemin réglable avec la variable CHROME
 
 An animated notch at the top of your Windows 11 screen, built as a [Seelen UI](https://github.com/eythaann/Seelen-UI) widget. The interface follows Seelen UI's language: French, or English for every other language.
 
-**Features:** live Windows notifications (open, and reply when the app allows it), music, per-app volume, Pomodoro, tasks, drag-and-drop file shelf, clipboard with password hiding, Discord microphone status, Home Assistant buttons, app launcher with folders (drop one app onto another), Bambu Lab printer through Home Assistant (camera, progress, temperatures, AMS colors, pause and stop with confirmation), a recap of what you missed in full screen, mouse-wheel volume, a Win + Alt + E shortcut, and server monitoring. It shrinks above windows, hides in full screen and respects Do not disturb.
+**Features:** live Windows notifications (open, and reply when the app allows it), music, per-app volume, Pomodoro, tasks, drag-and-drop file shelf, clipboard with password hiding, Discord microphone status, Home Assistant buttons, app launcher with folders (drop one app onto another), tabs you can hide and reorder (the sliders icon next to the date), Bambu Lab printer through Home Assistant (camera, progress, temperatures, AMS colors, pause and stop with confirmation), a recap of what you missed in full screen, mouse-wheel volume, a Win + Alt + E shortcut, and server monitoring. It shrinks above windows, hides in full screen and respects Do not disturb.
 
 **Install** (Windows, Seelen UI 2.9.0 or later):
 1. Download [encoche.zip](https://github.com/Slicey49/encoche-seelen/raw/main/encoche.zip) and unzip it.

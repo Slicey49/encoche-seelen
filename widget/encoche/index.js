@@ -2905,10 +2905,10 @@ var localTauriEvents = ["tauri://created", "tauri://error"], Window = class {
    * @remarks Requires the `core:window:allow-set-cursor-visible` permission (not included
    * in `core:window:default`).
    */
-  async setCursorVisible(visible) {
+  async setCursorVisible(visible2) {
     return invoke("plugin:window|set_cursor_visible", {
       label: this.label,
-      value: visible
+      value: visible2
     });
   }
   /**
@@ -3174,10 +3174,10 @@ var localTauriEvents = ["tauri://created", "tauri://error"], Window = class {
    *
    * @since 2.0.0
    */
-  async setVisibleOnAllWorkspaces(visible) {
+  async setVisibleOnAllWorkspaces(visible2) {
     return invoke("plugin:window|set_visible_on_all_workspaces", {
       label: this.label,
-      value: visible
+      value: visible2
     });
   }
   /**
@@ -4251,8 +4251,8 @@ var HIDE_ANIMATION_MAX_MS = 200, debouncedClose = debounce(async () => {
       this._visibilitySubs.delete(cb);
     };
   }
-  setVisible(visible) {
-    this._visible !== visible && (this._visible = visible, this._visibilitySubs.forEach((cb) => cb(visible)));
+  setVisible(visible2) {
+    this._visible !== visible2 && (this._visible = visible2, this._visibilitySubs.forEach((cb) => cb(visible2)));
   }
   async show() {
     let token = ++this._visibilityToken;
@@ -4382,8 +4382,8 @@ var Widget = class _Widget extends WidgetBasics {
       subscribe: (onMove) => subscribe(SeelenEvent.GlobalMouseMove, ({ payload: [x, y] }) => onMove(x, y)),
       position: cursorPosition
     }), focusable = !0, triggerToken = 0;
-    this.onVisibilityChange((visible) => {
-      visible || hoverDismissal.stop();
+    this.onVisibilityChange((visible2) => {
+      visible2 || hoverDismissal.stop();
     }), this.preReadyTasks.push(getCurrentWebview().listen(SeelenEvent.WidgetDismissed, () => {
       triggerToken++, hoverDismissal.stop(), this.visible && this.hide().catch(console.error);
     }).then(() => {
@@ -5114,6 +5114,14 @@ function appsTab({ root, store: store2, S: S2, mk: mk2, ibtn: ibtn2, setIcon: se
   };
 }
 
+// src/tabs.js
+function arrange(all, order2 = []) {
+  let out = order2.filter((id, i) => all.includes(id) && order2.indexOf(id) === i);
+  return all.forEach((id, i) => {
+    out.includes(id) || out.splice(i ? out.indexOf(all[i - 1]) + 1 : 0, 0, id);
+  }), out;
+}
+
 // src/secret.js
 var luhn = (d) => {
   let s = 0;
@@ -5242,6 +5250,10 @@ var EN = {
   "Aucune application trouvée": "No app found",
   "Lecture du menu Démarrer…": "Reading the Start menu…",
   "Ajoute tes applis avec le lien en bas à droite, puis pose l'une sur l'autre pour créer un dossier": "Add your apps with the link at the bottom right, then drop one onto another to make a folder",
+  "Organiser les onglets": "Arrange tabs",
+  "Ordre d'origine": "Reset",
+  Afficher: "Show",
+  "Garde au moins un onglet": "Keep at least one tab",
   Applis: "Apps",
   "Ajouter des applis": "Add apps",
   "Ouverture refusée ou impossible": "Could not open, or not allowed",
@@ -5299,6 +5311,7 @@ var W = 540, H = 360, widget = Widget.self, $ = (s) => document.querySelector(s)
   mic: "M12 14.5a3 3 0 0 0 3-3v-6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5.2-3a5.2 5.2 0 0 1-10.4 0H5a7 7 0 0 0 6 6.9V22h2v-3.6a7 7 0 0 0 6-6.9z",
   pin: "M14 2v2h-1v6l3 3v2h-3.2v6h-1.6v-6H8v-2l3-3V4h-1V2z",
   timer: "M9 1h6v2H9zM12 5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zm1 9h-2V8.5h2z",
+  tune: "M4 6h9v2H4zM17 6h3v2h-3zM14 4h2v6h-2zM4 16h3v2H4zM11 16h9v2h-9zM8 14h2v6H8z",
   back: "M15.4 5 17 6.600 11.600 12l5.400 5.400L15.400 19l-7-7z",
   grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   bell: "M12 2.500a1.500 1.500 0 0 1 1.500 1.500v.7A6 6 0 0 1 18 10.500V16l2 2v1H4v-1l2-2v-5.500a6 6 0 0 1 4.500-5.800V4A1.500 1.500 0 0 1 12 2.500zM10 20h4a2 2 0 0 1-4 0z",
@@ -5514,9 +5527,9 @@ var iconData = (n) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http
   trackPrint(), render();
 });
 ha.want = () => [...new Set([...Object.values(ha.printer() || {}).flat(), ...store.buttons].filter(Boolean))];
-async function connect(force) {
+async function connect(force2) {
   let k = `${cfg.haUrl}|${!!store.ha}`;
-  if (!force && k === haKey) return;
+  if (!force2 && k === haKey) return;
   haKey = k;
   let t = "";
   if (store.ha) try {
@@ -5541,7 +5554,7 @@ function trackPrint() {
   if (lastPrint = p.st, was === null || was === p.st || !cfg.showPrint) return;
   let note = (title, body, tint) => {
     S.panel && S.tab === "print" || (!isDnd() || isFullscreen()) && peek({ kind: "notif", keep: cfg.showMissed, local: !0, icon: "printer", meta: T("Imprimante 3D"), title, body, tint, open: () => {
-      openPanel(), S.tab = "print", render();
+      openPanel(), force("print");
     } }, 12e3);
   };
   BUSY.includes(was) && p.st === "finish" ? note(T("Impression terminée"), p.task || T("La pièce est prête"), "#23864a") : BUSY.includes(was) && p.st === "failed" ? note(T("Impression arrêtée"), p.task || T("À vérifier sur l'imprimante"), "#b3372f") : was === "running" && p.st === "pause" && note(T("Impression en pause"), p.task || T("L'imprimante attend une intervention"), "#b8690a");
@@ -5697,8 +5710,10 @@ var setTint = (c) => {
   return b.title = title, setIcon(b, icon), b.addEventListener("click", (e) => {
     e.stopPropagation(), f(e);
   }), b;
-}, tabOn = { clip: () => cfg.tabClip, files: () => cfg.tabFiles, tasks: () => cfg.tabTasks, home: () => cfg.tabHome && !!(cfg.haUrl || watched().length), call: () => !!S.callSince, apps: () => cfg.tabApps, print: () => cfg.showPrint && !!print(), missed: () => missed.length > 0 }, goTab = (id) => {
-  S.tab = id, S.pick = !1, clearTimeout(ask?.t), ask = null, apps.reset(), blurInput();
+}, tabOn = { clip: () => cfg.tabClip, files: () => cfg.tabFiles, tasks: () => cfg.tabTasks, home: () => cfg.tabHome && !!(cfg.haUrl || watched().length), call: () => !!S.callSince, apps: () => cfg.tabApps, print: () => cfg.showPrint && !!print(), missed: () => missed.length > 0 }, PINNED = ["missed", "call"], FREE = TABS.map((t) => t[0]).filter((t) => !PINNED.includes(t)), tabOrder = () => [...PINNED, ...arrange(FREE, store.tabs.order)], able = (id) => !tabOn[id] || !!tabOn[id](), masked = (id) => (store.tabs.hidden || []).includes(id), shown = (id) => able(id) && (!masked(id) || S.force === id), visible = () => tabOrder().filter(shown), force = (id) => {
+  S.tab = S.force = id, render();
+}, goTab = (id) => {
+  id !== S.force && (S.force = null), S.tab = id, S.pick = !1, clearTimeout(ask?.t), ask = null, apps.reset(), blurInput();
 };
 for (let [id, ic, title] of TABS) {
   let b = mk("button", id);
@@ -5708,7 +5723,7 @@ for (let [id, ic, title] of TABS) {
 }
 var redraw = (box, key, build) => {
   box.dataset.k !== key && (box.dataset.k = key, box.replaceChildren(...build()));
-}, store = { tasks: [], files: [], apps: [], buttons: [], ha: null, seen: [] }, clip = { history: [], pinnedIds: [] }, save = () => invoke2(SeelenCommand.WriteFile, { filename: "donnees.json", content: JSON.stringify(store) }).catch(fail("enregistrement")), baseName = (p) => p.split(/[\\/]/).pop() || p, isImg = (p) => /\.(png|jpe?g|webp|gif|svg)$/i.test(p), asked = /* @__PURE__ */ new Set(), want = (o) => {
+}, store = { tasks: [], files: [], apps: [], buttons: [], ha: null, seen: [], tabs: {} }, clip = { history: [], pinnedIds: [] }, save = () => invoke2(SeelenCommand.WriteFile, { filename: "donnees.json", content: JSON.stringify(store) }).catch(fail("enregistrement")), baseName = (p) => p.split(/[\\/]/).pop() || p, isImg = (p) => /\.(png|jpe?g|webp|gif|svg)$/i.test(p), asked = /* @__PURE__ */ new Set(), want = (o) => {
   let k = o.umid || o.path;
   !k || asked.has(k) || (asked.add(k), IconPackManager.requestIconExtraction(o).catch(() => {
   }));
@@ -5805,15 +5820,15 @@ function purgeClip() {
 function renderClip(box) {
   let pins = new Set(clip.pinnedIds), all = [...clip.history].sort((a, b) => pins.has(b.id) - pins.has(a.id)).slice(0, 25);
   redraw(box, all.map((e) => e.id + pins.has(e.id) + (S.seen === e.id)).join("|") + cfg.clipMask || "vide", () => all.length ? all.map((e) => {
-    let c = e.content, w = mk("div", "it"), pinned = pins.has(e.id), hush = secret(e), shown = S.seen === e.id;
+    let c = e.content, w = mk("div", "it"), pinned = pins.has(e.id), hush = secret(e), shown2 = S.seen === e.id;
     if (c.bitmap) {
       let im = mk("img");
       im.src = c.bitmap.startsWith("data:") ? c.bitmap : `data:image/webp;base64,${c.bitmap}`, w.append(im);
     }
     return w.append(
-      mk("span", `x ${hush && !shown ? "hush" : ""}`, hush && !shown ? T("•••••••••• masqué") : (c.text || c.webLink || (c.files?.length ? c.files.map(baseName).join(", ") : c.bitmap ? T("Image") : T("Contenu copié"))).replace(/\s+/g, " ").trim().slice(0, 200)),
-      ...hush ? [ibtn("eye", shown ? T("Masquer") : T("Afficher 5 secondes"), () => {
-        S.seen = shown ? null : e.id, render(), shown || setTimeout(() => {
+      mk("span", `x ${hush && !shown2 ? "hush" : ""}`, hush && !shown2 ? T("•••••••••• masqué") : (c.text || c.webLink || (c.files?.length ? c.files.map(baseName).join(", ") : c.bitmap ? T("Image") : T("Contenu copié"))).replace(/\s+/g, " ").trim().slice(0, 200)),
+      ...hush ? [ibtn("eye", shown2 ? T("Masquer") : T("Afficher 5 secondes"), () => {
+        S.seen = shown2 ? null : e.id, render(), shown2 || setTimeout(() => {
           S.seen === e.id && (S.seen = null, render());
         }, 5e3);
       })] : [],
@@ -5852,12 +5867,54 @@ function renderMissed(box) {
     }), w;
   }));
 }
+var slid = !1;
+function renderTune() {
+  let box = $("[data-tab=tune]"), list = arrange(FREE, store.tabs.order).filter(able), names = new Map(TABS.map((t) => [t[0], t])), put = (v) => {
+    store.tabs = { ...store.tabs, ...v }, save(), render();
+  };
+  return redraw(box, list.map((id) => id + masked(id)).join(), () => list.map((id) => {
+    let [, ic, title] = names.get(id), w = mk("div", `ap tn ${masked(id) ? "off" : ""}`), face = mk("span", "a-i"), k = mk("span", "ck");
+    return w.dataset.id = id, setIcon(face, ic), masked(id) || setIcon(k, "check"), w.append(face, mk("span", "x", title), k), w.title = masked(id) ? T("Afficher") : T("Masquer"), w.addEventListener("click", () => {
+      if (slid) return;
+      let h = store.tabs.hidden || [];
+      if (masked(id)) return put({ hidden: h.filter((x) => x !== id) });
+      if (list.filter((x) => !masked(x)).length > 1) return put({ hidden: [...h, id] });
+      S.flash = T("Garde au moins un onglet"), render(), setTimeout(() => {
+        S.flash = "", render();
+      }, 2500);
+    }), w.addEventListener("pointerdown", (e) => {
+      if (e.button) return;
+      let x0 = e.clientX, y0 = e.clientY, ghost = null, goal = null;
+      slid = !1;
+      let clear = () => box.querySelectorAll(".before,.after").forEach((n) => n.classList.remove("before", "after")), move = (v) => {
+        if (!ghost) {
+          if (Math.hypot(v.clientX - x0, v.clientY - y0) < 6) return;
+          slid = S.grab = !0, w.setPointerCapture(e.pointerId), ghost = face.cloneNode(!0), ghost.classList.add("ghost", "tg"), document.body.append(ghost), w.classList.add("held"), w.removeAttribute("title");
+        }
+        ghost.style.left = `${v.clientX}px`, ghost.style.top = `${v.clientY}px`, clear(), goal = null;
+        let t = document.elementFromPoint(v.clientX, v.clientY)?.closest?.(".tn");
+        if (!t || t === w) return;
+        let r = t.getBoundingClientRect(), where = v.clientX < r.left + r.width / 2 ? "before" : "after";
+        goal = { to: t.dataset.id, where }, t.classList.add(where);
+      }, end = (ok) => () => {
+        if (w.removeEventListener("pointermove", move), w.removeEventListener("pointerup", up), w.removeEventListener("pointercancel", no), clear(), ghost?.remove(), w.classList.remove("held"), S.grab = !1, setTimeout(() => {
+          slid = !1;
+        }, 0), ok && goal) {
+          let l = arrange(FREE, store.tabs.order);
+          put({ order: drop(l, l.indexOf(id), l.indexOf(goal.to), goal.where) });
+        }
+      }, up = end(!0), no = end(!1);
+      w.addEventListener("pointermove", move), w.addEventListener("pointerup", up), w.addEventListener("pointercancel", no);
+    }), w;
+  })), Math.max(1, Math.ceil(list.length / 6)) * 76;
+}
 function renderPanel(p, o, now, hm) {
-  tabOn[S.tab] && !tabOn[S.tab]() && (S.tab = "music"), document.querySelectorAll(".tabs button").forEach((b) => {
-    b.hidden = !!tabOn[b.dataset.t] && !tabOn[b.dataset.t](), b.classList.toggle("on", b.dataset.t === S.tab);
+  let tabs = visible();
+  S.tab !== "tune" && !tabs.includes(S.tab) && (S.tab = tabs[0] || "tune"), document.querySelectorAll(".tabs button").forEach((b) => {
+    b.hidden = !tabs.includes(b.dataset.t), b.style.order = tabs.indexOf(b.dataset.t), b.classList.toggle("on", b.dataset.t === S.tab);
   }), document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.tab === S.tab)), text($(".p-clock"), hm), text($(".p-date"), now.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" })), text($(".p-flag"), S.flash || (isDnd() ? T("Ne pas déranger") : ""));
   let nDone = store.tasks.filter((t) => t.done).length, cl = $(".b-clear");
-  cl.hidden = !(S.tab === "tasks" && nDone || S.tab === "files" && store.files.length || S.tab === "apps" || S.tab === "missed" || S.tab === "home" && ha.status === "ok"), text(cl, S.tab === "apps" ? S.add ? T("Terminé") : T("Ajouter des applis") : S.tab === "missed" ? T("Tout effacer") : S.tab === "home" ? S.pick ? T("Terminé") : T("Choisir les boutons") : S.tab === "tasks" ? T("Retirer les tâches faites") : T("Vider l'étagère"));
+  cl.hidden = !(S.tab === "tasks" && nDone || S.tab === "files" && store.files.length || S.tab === "apps" || S.tab === "missed" || S.tab === "tune" && (store.tabs.order || store.tabs.hidden?.length) || S.tab === "home" && ha.status === "ok"), $(".p-tune").classList.toggle("on", S.tab === "tune"), text(cl, S.tab === "tune" ? T("Ordre d'origine") : S.tab === "apps" ? S.add ? T("Terminé") : T("Ajouter des applis") : S.tab === "missed" ? T("Tout effacer") : S.tab === "home" ? S.pick ? T("Terminé") : T("Choisir les boutons") : S.tab === "tasks" ? T("Retirer les tâches faites") : T("Vider l'étagère"));
   let h = 104;
   if (S.tab === "music") {
     let art = p ? localSrc(p.thumbnail) : null;
@@ -5879,6 +5936,7 @@ function renderPanel(p, o, now, hm) {
   } else if (S.tab === "files") renderFiles();
   else if (S.tab === "home") h = renderHome();
   else if (S.tab === "print") h = renderPrint();
+  else if (S.tab === "tune") h = renderTune();
   else if (S.tab === "apps") h = apps.draw();
   else if (S.tab === "missed") {
     let b = $("[data-tab=missed]");
@@ -5899,7 +5957,7 @@ function endKeys() {
   S.keys && (S.keys = !1, typing || widget.window.setFocusable(!1).catch(fail("clavier")));
 }
 function shutPanel() {
-  blurInput(), endKeys(), apps.reset(), S.panel = S.hover = S.reveal = S.pick = !1, S.seen = null, render();
+  blurInput(), endKeys(), apps.reset(), S.panel = S.hover = S.reveal = S.pick = !1, S.seen = S.force = null, S.tab === "tune" && (S.tab = S.prev), render();
 }
 async function toggleByKey() {
   if (!isFullscreen()) {
@@ -5917,8 +5975,8 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") return shutPanel();
   let d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
   if (!d || e.target.type === "range") return;
-  let l = TABS.map((t) => t[0]).filter((t) => !tabOn[t] || tabOn[t]());
-  goTab(l[(l.indexOf(S.tab) + d + l.length) % l.length]), render();
+  let l = visible();
+  l.length && goTab(l[(l.indexOf(S.tab) + d + l.length) % l.length]), render();
 });
 for (let i of [tNew, $(".n-in"), $(".h-token"), $(".a-q"), $(".a-name")])
   i.addEventListener("click", (e) => e.stopPropagation()), i.addEventListener("pointerdown", async () => {
@@ -5981,7 +6039,18 @@ on(".b-odisc", () => invoke2(SeelenCommand.OpenFile, { path: "discord://" }).cat
 on(".pr-pic", () => {
   S.pic = S.pic === "cover" ? "cam" : "cover", render();
 });
+setIcon($(".p-tune"), "tune");
+on(".p-tune", () => {
+  if (S.tab === "tune") goTab(S.prev);
+  else {
+    let from = S.tab;
+    goTab("tune"), S.prev = from;
+  }
+  render();
+});
 on(".b-clear", () => {
+  if (S.tab === "tune")
+    return store.tabs = {}, save(), render();
   if (S.tab === "apps") return apps.pick();
   if (S.tab === "missed")
     return missed.length = 0, render();
@@ -6060,7 +6129,7 @@ await Promise.all([
   getCurrentWebview().onDragDropEvent(({ payload: d }) => {
     if (!cfg.tabFiles) return;
     let z = $("[data-tab=files]");
-    d.type === "enter" || d.type === "over" ? (S.drag = !0, (!S.panel || S.tab !== "files") && (openPanel(), S.tab = "files", render()), z.classList.add("drop")) : (S.drag = !1, z.classList.remove("drop"), d.type === "drop" && addFiles(d.paths || []), render());
+    d.type === "enter" || d.type === "over" ? (S.drag = !0, (!S.panel || S.tab !== "files") && (openPanel(), force("files")), z.classList.add("drop")) : (S.drag = !1, z.classList.remove("drop"), d.type === "drop" && addFiles(d.paths || []), render());
   }).catch(fail("glisser-déposer"))
 ]);
 [windows, notifMode, focusAssist] = await Promise.all([get(SeelenCommand.GetUserAppWindows, []), get(SeelenCommand.GetNotificationsMode, "All"), get(SeelenCommand.GetFocusAssist, !1)]);
